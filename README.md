@@ -21,6 +21,17 @@ Get the Android APK, Windows ZIP or iPhone IPA from the
   <img src="walkthrough/images/android/21-notes.png" alt="Encrypted notes on Android" width="23%">
 </p>
 
+## What to expect
+
+| Ready to try | Experimental: little tested, may change |
+| --- | --- |
+| Library and offline reading, maps, encrypted notes, files, music, videos, photos, recipes, sharing with nearby devices, backup | Local AI, radio (Meshtastic), chat server, TV mode, Workshop |
+
+The iPhone app is a preview too, and its IPA must be signed before a phone will install it.
+
+Read the [privacy policy](PRIVACY.md) ([español](PRIVACIDAD.md)), the [changes](CHANGELOG.md) and
+[how to report a security problem](SECURITY.md).
+
 ## In-app updates (optional, off by default)
 
 In Tonalli open **Settings -> AI and updates -> App updates** and enter:
@@ -47,8 +58,9 @@ Keep private keys out of the repository.
 - `broker`: optional Node.js chat/MQTT service and Docker distribution.
 - `third_party`, `LICENSES.md`, `NOTICE`: dependency licenses and provenance.
 
-This is work-in-progress source, not a release or a claim of complete hardware
-acceptance. Local development records, screenshots, machine-specific instructions
+Tonalli is a **public preview**. The builds on the releases page work, but have been
+tried on few devices, so keep a backup of anything important (Files -> Back up notes and
+files). Local development records, screenshots, machine-specific instructions
 and the original commit history are intentionally excluded from this repository.
 No downloaded content packs, application databases, account data, signing keys,
 credentials or compiled personal-device builds are included.

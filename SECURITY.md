@@ -5,4 +5,6 @@ Security tab of this repository, not in a public issue. Include the version, the
 steps to reproduce.
 
 Most relevant areas: encrypted Notes, pack and update verification (signatures and checksums), the
-local sharing server, and chat bridges. Only the latest release is supported.
+local sharing server, backups, and chat bridges. Only the latest release is supported.
+
+What Tonalli protects, and what it does not, is described in [docs/security-model.md](docs/security-model.md).

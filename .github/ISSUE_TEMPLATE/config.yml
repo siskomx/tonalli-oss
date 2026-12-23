@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Problema de seguridad
+    url: https://github.com/siskomx/tonalli-oss/security/advisories/new
+    about: Report it privately, not in a public issue. / Repórtalo en privado, no aquí.
