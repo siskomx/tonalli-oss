@@ -152,13 +152,15 @@ pub enum RadioEvent {
     Text(RadioText),
     NodesChanged,
 }
+/// Returns whether the directory changed. Other people's nodes arrive over the air, so an unusable
+/// one, or one past the limit, is left out of the list instead of ending the radio session.
 fn update_node(
     nodes: &mut BTreeMap<u32, NodeInfo>,
     info: protobufs::NodeInfo,
     limit: usize,
-) -> Result<bool, MeshError> {
+) -> bool {
     if info.num == 0 || (!nodes.contains_key(&info.num) && nodes.len() >= limit) {
-        return Err(MeshError::Capabilities);
+        return false;
     }
     let label = |value: &str, maximum| {
         value
@@ -173,10 +175,10 @@ fn update_node(
         short_name: label(info.user.as_ref().map_or("", |u| &u.short_name), 16),
     };
     if nodes.get(&info.num) == Some(&node) {
-        return Ok(false);
+        return false;
     }
     nodes.insert(info.num, node);
-    Ok(true)
+    true
 }
 #[derive(serde::Serialize)]
 pub struct Device {
@@ -399,7 +401,7 @@ impl<T: RadioTransport + Send> Gateway<T> {
                         firmware = Some(info.firmware_version);
                     }
                     Some(PayloadVariant::NodeInfo(info)) => {
-                        update_node(&mut nodes, info, config.radio.max_nodes)?;
+                        update_node(&mut nodes, info, config.radio.max_nodes);
                     }
                     Some(PayloadVariant::Channel(mut channel)) => {
                         if let Some(settings) = channel.settings.as_mut() {
@@ -518,8 +520,9 @@ impl<T: RadioTransport + Send> Gateway<T> {
                         if data.portnum == protobufs::PortNum::TextMessageApp as i32
                             && data.payload.len() <= 200
                         {
-                            return String::from_utf8(data.payload)
-                                .map_err(|_| MeshError::Capabilities);
+                            if let Ok(text) = String::from_utf8(data.payload) {
+                                return Ok(text);
+                            }
                         }
                     }
                 }
@@ -533,7 +536,7 @@ impl<T: RadioTransport + Send> Gateway<T> {
             let packet = match frame.payload_variant {
                 Some(PayloadVariant::Packet(packet)) => packet,
                 Some(PayloadVariant::NodeInfo(info)) => {
-                    if update_node(&mut self.nodes, info, self.node_limit)? {
+                    if update_node(&mut self.nodes, info, self.node_limit) {
                         return Ok(RadioEvent::NodesChanged);
                     }
                     continue;
@@ -561,8 +564,10 @@ impl<T: RadioTransport + Send> Gateway<T> {
                 if data.portnum == protobufs::PortNum::TextMessageApp as i32
                     && data.payload.len() <= 200
                 {
-                    let text =
-                        String::from_utf8(data.payload).map_err(|_| MeshError::Capabilities)?;
+                    // Any participant can send these bytes; skip text that is not UTF-8.
+                    let Ok(text) = String::from_utf8(data.payload) else {
+                        continue;
+                    };
                     return Ok(RadioEvent::Text(RadioText {
                         from: packet.from,
                         channel: packet.channel,
@@ -607,28 +612,87 @@ mod node_tests {
             position: Some(protobufs::Position::default()),
             ..Default::default()
         };
-        assert!(update_node(&mut nodes, info.clone(), 1).is_ok_and(|changed| changed));
+        assert!(update_node(&mut nodes, info.clone(), 1));
         let encoded = toml::to_string(&nodes[&1]).expect("sanitized node serialization");
         assert_eq!(nodes[&1].id, "!00000001");
         assert_eq!(nodes[&1].long_name, "node-1");
         assert_eq!(nodes[&1].short_name, "n1");
         assert!(!encoded.contains("public_key"));
         assert!(!encoded.contains("position"));
-        assert!(update_node(&mut nodes, info.clone(), 1).is_ok_and(|changed| !changed));
+        assert!(!update_node(&mut nodes, info.clone(), 1));
         info.user.as_mut().expect("fixture user").long_name = "é".repeat(90);
-        assert!(update_node(&mut nodes, info.clone(), 1).is_ok_and(|changed| changed));
+        assert!(update_node(&mut nodes, info.clone(), 1));
         assert_eq!(nodes[&1].long_name.chars().count(), 64);
         info.num = 2;
-        assert!(matches!(
-            update_node(&mut nodes, info.clone(), 1),
-            Err(MeshError::Capabilities)
-        ));
+        assert!(!update_node(&mut nodes, info.clone(), 1));
         assert_eq!(nodes.len(), 1);
         info.num = 0;
-        assert!(matches!(
-            update_node(&mut nodes, info, 2),
-            Err(MeshError::Capabilities)
-        ));
+        assert!(!update_node(&mut nodes, info, 2));
         assert_eq!(nodes.len(), 1);
+    }
+
+    struct Scripted(std::collections::VecDeque<protobufs::FromRadio>);
+    impl RadioTransport for Scripted {
+        async fn receive(&mut self) -> Result<protobufs::FromRadio, MeshError> {
+            self.0.pop_front().ok_or(MeshError::Disconnected)
+        }
+        async fn send_text(&mut self, _: u32, _: u32, _: &str) -> Result<(), MeshError> {
+            Ok(())
+        }
+        async fn close(&mut self) -> Result<(), MeshError> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn malformed_text_and_extra_nodes_from_others_do_not_end_the_session() {
+        let frame = |payload_variant| protobufs::FromRadio {
+            payload_variant: Some(payload_variant),
+            ..Default::default()
+        };
+        let text = |payload: &[u8]| {
+            frame(PayloadVariant::Packet(protobufs::MeshPacket {
+                from: 2,
+                id: 9,
+                payload_variant: Some(protobufs::mesh_packet::PayloadVariant::Decoded(
+                    protobufs::Data {
+                        portnum: protobufs::PortNum::TextMessageApp as i32,
+                        payload: payload.to_vec(),
+                        ..Default::default()
+                    },
+                )),
+                ..Default::default()
+            }))
+        };
+        let node = |num| {
+            frame(PayloadVariant::NodeInfo(protobufs::NodeInfo {
+                num,
+                ..Default::default()
+            }))
+        };
+        let mut gateway = Gateway {
+            transport: Scripted([node(0), node(7), text(&[0xff, 0xfe]), text(b"hola")].into()),
+            firmware: "test".into(),
+            channels: BTreeSet::from([0]),
+            channel_info: Vec::new(),
+            nodes: BTreeMap::from([(
+                1,
+                NodeInfo {
+                    id: "!00000001".into(),
+                    long_name: String::new(),
+                    short_name: String::new(),
+                },
+            )]),
+            node_limit: 1,
+            own_node: 1,
+            state: ConnectionState::Ready,
+            stop: CancellationToken::new(),
+        };
+        match gateway.receive_event().await {
+            Ok(RadioEvent::Text(message)) => assert_eq!(message.text, "hola"),
+            Ok(RadioEvent::NodesChanged) => panic!("a node past the limit was listed"),
+            Err(error) => panic!("the session ended: {error}"),
+        }
+        assert_eq!(gateway.list_nodes().await, [1]);
     }
 }

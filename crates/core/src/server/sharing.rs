@@ -71,6 +71,7 @@ pub trait SharingControl: Send + Sync {
         self.stop()
     }
 }
+#[allow(clippy::result_large_err)] // An HTTP response, built only on the refusal path.
 fn control(state: &ServerState) -> Result<Arc<dyn SharingControl>, Response> {
     state
         .sharing

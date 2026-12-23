@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
@@ -14,6 +14,45 @@ const CODE_LIFETIME: Duration = Duration::from_secs(300);
 const MINUTE: Duration = Duration::from_secs(60);
 const MAX_PEERS: usize = 1024;
 const TOKEN: u64 = 1_000_000_000;
+/// (burst, refill per second). Before pairing the budget only has to load the pairing page. A paired
+/// device loads illustrated articles and map tiles, which ask for hundreds of files at once and show
+/// a 429 as a missing picture.
+const UNPAIRED: (u64, u64) = (64, 32);
+const PAIRED: (u64, u64) = (1024, 256);
+
+struct Bucket {
+    refill: Instant,
+    credit: u64,
+    limits: (u64, u64),
+}
+
+impl Bucket {
+    fn new(limits: (u64, u64), now: Instant) -> Self {
+        Self {
+            refill: now,
+            credit: limits.0 * TOKEN,
+            limits,
+        }
+    }
+
+    fn take(&mut self, now: Instant) -> Result<(), StatusCode> {
+        let (burst, rate) = self.limits;
+        let elapsed = now
+            .saturating_duration_since(self.refill)
+            .as_nanos()
+            .min(4_000_000_000) as u64;
+        self.credit = self
+            .credit
+            .saturating_add(elapsed * rate)
+            .min(burst * TOKEN);
+        self.refill = now;
+        if self.credit < TOKEN {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
+        self.credit -= TOKEN;
+        Ok(())
+    }
+}
 
 pub(super) struct Session {
     pub device: Device,
@@ -21,12 +60,12 @@ pub(super) struct Session {
     pub api: String,
     pub csrf: String,
     pub revoked: CancellationToken,
+    bucket: Mutex<Bucket>,
 }
 
 struct Peer {
     seen: Instant,
-    refill: Instant,
-    credit: u64,
+    bucket: Bucket,
     failures_since: Instant,
     failures: u8,
     locked_until: Option<Instant>,
@@ -67,7 +106,7 @@ impl Sessions {
         if self.stopped.is_cancelled() {
             return Err(PackError::Mismatch("LAN server is stopped".into()));
         }
-        if now >= self.code_expires {
+        if self.code.is_empty() || now >= self.code_expires {
             self.code = random_code()?;
             self.code_expires = now + CODE_LIFETIME;
         }
@@ -85,8 +124,7 @@ impl Sessions {
         }
         let peer = self.peers.entry(ip).or_insert(Peer {
             seen: now,
-            refill: now,
-            credit: 64 * TOKEN,
+            bucket: Bucket::new(UNPAIRED, now),
             failures_since: now,
             failures: 0,
             locked_until: None,
@@ -96,18 +134,25 @@ impl Sessions {
     }
 
     pub fn admit(&mut self, ip: IpAddr, now: Instant) -> Result<(), StatusCode> {
-        let peer = self.peer(ip, now)?;
-        let elapsed = now
-            .saturating_duration_since(peer.refill)
-            .as_nanos()
-            .min(2_000_000_000) as u64;
-        peer.credit = peer.credit.saturating_add(elapsed * 32).min(64 * TOKEN);
-        peer.refill = now;
-        if peer.credit < TOKEN {
-            return Err(StatusCode::TOO_MANY_REQUESTS);
+        self.peer(ip, now)?.bucket.take(now)
+    }
+
+    /// A request carrying a live session token spends that session's own budget; everything else,
+    /// including a wrong or revoked token, spends the small per-address one.
+    pub fn admit_request(
+        &mut self,
+        ip: IpAddr,
+        token: Option<(&str, bool)>,
+        now: Instant,
+    ) -> Result<(), StatusCode> {
+        match token.and_then(|(token, api)| self.authenticate(token, api)) {
+            Some(session) => session
+                .bucket
+                .lock()
+                .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+                .take(now),
+            None => self.admit(ip, now),
         }
-        peer.credit -= TOKEN;
-        Ok(())
     }
 
     pub fn pair(
@@ -127,7 +172,7 @@ impl Sessions {
             self.global_since = now;
             self.global_failures = 0;
         }
-        let valid = now < self.code_expires && equal(code, &self.code);
+        let valid = !self.code.is_empty() && now < self.code_expires && equal(code, &self.code);
         let globally_locked = self.global_failures >= 20;
         let peer = self.peer(ip, now)?;
         if peer.locked_until.is_some_and(|until| now < until) || globally_locked {
@@ -163,6 +208,7 @@ impl Sessions {
             api: random_token().map_err(unavailable)?,
             csrf: random_token().map_err(unavailable)?,
             revoked: self.stopped.child_token(),
+            bucket: Mutex::new(Bucket::new(PAIRED, now)),
         });
         self.sessions.push(Arc::clone(&session));
         Ok(session)
@@ -195,6 +241,8 @@ impl Sessions {
         };
         self.sessions.remove(position).revoked.cancel();
         self.room.remove_actor(id);
+        // The removed device knows the current code; the owner is shown a new one on the next read.
+        self.code.clear();
         true
     }
 

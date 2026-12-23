@@ -129,7 +129,7 @@ fn value<'a>(arguments: &'a [String], flag: &str) -> Result<&'a str, PackError> 
         .position(|argument| argument == flag)
         .and_then(|index| arguments.get(index + 1))
         .map(String::as_str)
-        .ok_or_else(|| usage())
+        .ok_or_else(usage)
 }
 
 fn usage() -> PackError {

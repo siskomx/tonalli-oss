@@ -1748,21 +1748,26 @@ fn kick_is_rechecked_on_the_same_tls_keepalive_connection() {
 fn http_request_burst_hits_the_real_peer_limiter() {
     let f = Fixture::new(8);
     let c = f.pair("burst reader");
-    let mut stream = f.connect();
-    let request = format!(
-        "GET /api/session HTTP/1.1\r\nHost: {}\r\nCookie: {}\r\nSec-Fetch-Dest: empty\r\n\r\n",
-        f.server.local_addr(),
-        c.api
-    );
-    let batch = request.repeat(100);
-    stream.write_all(batch.as_bytes()).unwrap();
-    stream.flush().unwrap();
-    let replies: Vec<_> = (0..100).map(|_| read_reply(&mut stream).status).collect();
+    let burst = |cookie: &str| -> Vec<u16> {
+        let mut stream = f.connect();
+        let request = format!(
+            "GET /api/session HTTP/1.1\r\nHost: {}\r\nCookie: {cookie}\r\nSec-Fetch-Dest: empty\r\n\r\n",
+            f.server.local_addr(),
+        );
+        stream.write_all(request.repeat(100).as_bytes()).unwrap();
+        stream.flush().unwrap();
+        (0..100).map(|_| read_reply(&mut stream).status).collect()
+    };
+    let strangers = burst("tonalli_lan_api=wrong");
     assert!(
-        replies.contains(&429),
+        strangers.contains(&429),
         "HTTP route was not wired through the bounded peer limiter"
     );
-    assert!(replies.iter().all(|status| matches!(status, 200 | 429)));
+    assert!(strangers.iter().all(|status| matches!(status, 401 | 429)));
+    assert!(
+        burst(&c.api).iter().all(|status| *status == 200),
+        "a paired page load must not be cut short by its address's unpaired budget"
+    );
 }
 
 #[test]

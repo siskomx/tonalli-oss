@@ -146,3 +146,61 @@ fn pair_label_limit_counts_utf8_bytes_and_refuses_controls() {
         );
     }
 }
+
+#[test]
+fn a_removed_device_cannot_return_with_the_code_it_already_knows() {
+    let now = Instant::now();
+    let mut sessions = Sessions::new(8, now).unwrap();
+    let code = sessions.code(now).unwrap();
+    let id = sessions
+        .pair(peer(1), &code, "phone", now)
+        .unwrap()
+        .device
+        .id
+        .clone();
+    assert!(sessions.kick(&id));
+    for attempt in [code.as_str(), ""] {
+        assert_eq!(
+            sessions.pair(peer(1), attempt, "phone", now).err(),
+            Some(StatusCode::UNAUTHORIZED)
+        );
+    }
+    let fresh = sessions.code(now).unwrap();
+    assert_eq!(fresh.len(), 6);
+    assert!(sessions.pair(peer(2), &fresh, "tablet", now).is_ok());
+}
+
+#[test]
+fn a_paired_device_can_load_an_illustrated_page_without_widening_the_unpaired_budget() {
+    let now = Instant::now();
+    let mut sessions = Sessions::new(8, now).unwrap();
+    let code = sessions.code(now).unwrap();
+    let session = sessions.pair(peer(1), &code, "phone", now).unwrap();
+    let paired = Some((session.content.as_str(), false));
+    for _ in 0..1024 {
+        assert!(sessions.admit_request(peer(1), paired, now).is_ok());
+    }
+    assert_eq!(
+        sessions.admit_request(peer(1), paired, now),
+        Err(StatusCode::TOO_MANY_REQUESTS)
+    );
+    // A wrong token, or a content token used as an API token, only gets the small address budget.
+    for _ in 0..32 {
+        assert!(sessions
+            .admit_request(peer(1), Some(("wrong", false)), now)
+            .is_ok());
+        assert!(sessions
+            .admit_request(peer(1), Some((session.content.as_str(), true)), now)
+            .is_ok());
+    }
+    assert_eq!(
+        sessions.admit_request(peer(1), None, now),
+        Err(StatusCode::TOO_MANY_REQUESTS)
+    );
+    assert!(sessions.kick(&session.device.id));
+    assert_eq!(
+        sessions.admit_request(peer(1), paired, now),
+        Err(StatusCode::TOO_MANY_REQUESTS),
+        "a revoked token must not keep the paired budget"
+    );
+}

@@ -62,7 +62,7 @@ fn triangle(output: &mut Vec<f32>, points: [[f64; 3]; 3]) -> Result<(), PackErro
     Ok(())
 }
 pub fn load(source: Arc<dyn PackSource>, format: ModelFormat) -> Result<Model, PackError> {
-    if source.len() == 0 || source.len() > MAX_BYTES {
+    if source.is_empty() || source.len() > MAX_BYTES {
         return Err(limit());
     }
     let positions = match format {
