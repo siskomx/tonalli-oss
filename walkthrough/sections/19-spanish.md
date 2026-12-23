@@ -1,6 +1,6 @@
 # Spanish check
 
-The app follows the device language (English or Spanish). This section shows how the tab and
+The app follows the device language (English or Spanish) unless you choose one in **Settings > General**. This section shows how the tab and
 sharing screens read in Spanish.
 
 ## Android

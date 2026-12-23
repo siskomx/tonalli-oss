@@ -19,7 +19,7 @@ shared. You remove individual items instead of choosing them one by one.
    button appears.
    ![Excluded](../images/windows/12-sharing-excluded.png)
 5. Pick the **Local network** if more than one is offered (Wi-Fi, or the phone hotspot on Android).
-6. Press **Start sharing**. Untick everything to share chat only.
+6. Press **Start sharing**. To use only the chat, untick everything.
 
 ## While sharing is on
 
