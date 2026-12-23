@@ -33,6 +33,8 @@ test('generated style uses local glyph, sprite and archive URLs', async () => {
     assertLocalUrls(style);
     assert.equal(style.glyphs, '/assets/map/fonts/{fontstack}/{range}.pbf');
     assert.equal(style.sprite, '/assets/map/sprites/sprite');
+    assert.equal(createMapStyle(base, installed, 'credit', 'http://127.0.0.1:8080').sprite,
+      'http://127.0.0.1:8080/assets/map/sprites/sprite', 'MapLibre 5 requires an absolute sprite address');
     assert.deepEqual(Object.keys(style.sources).sort(), installed.map((pack) => `pack:${pack.id}`).sort());
     for (const pack of installed) {
       assert.equal(style.sources[`pack:${pack.id}`].url, `pmtiles:///packs/${pack.id}.pmtiles`);

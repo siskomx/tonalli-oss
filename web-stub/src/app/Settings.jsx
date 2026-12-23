@@ -1,7 +1,6 @@
 import React from 'react';
 import { useApp, useRouteReadiness } from './context.js';
-import { nativeShell } from './AppLayout.jsx';
-import { iosShell } from './platform.js';
+import { androidShell } from './platform.js';
 import { Link, useLocation } from 'react-router-dom';
 import Tabs from '../ui/Tabs.jsx';
 import Sharing from './Sharing.jsx';
@@ -45,10 +44,10 @@ export default function Settings() {
   </>;
   const advanced = <>
     <AdminSettings />
-    <details className="app-card"><summary>{t('settings.advanced')}</summary>
+    {androidShell() && <details className="app-card"><summary>{t('settings.advanced')}</summary>
       <p className="my-4">{t('settings.advancedHelp')}</p>
-      {nativeShell() && !iosShell() && <a className="chat-control inline-flex" href="/native/advanced">{t('settings.openAdvanced')}</a>}
-    </details>
+      <a className="chat-control inline-flex" href="/native/advanced">{t('settings.openAdvanced')}</a>
+    </details>}
   </>;
   const tabs = [
     { id: 'general', label: t('settings.tab.general'), content: general },

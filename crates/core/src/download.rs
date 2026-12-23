@@ -162,8 +162,8 @@ fn fetch_inner(
             let total = header_u64(head.headers(), CONTENT_LENGTH)?;
             (head, total)
         } else {
-            let probe = send_backing_off(client.get(url).header(RANGE, "bytes=0-0"))
-                .map_err(http_error)?;
+            let probe =
+                send_backing_off(client.get(url).header(RANGE, "bytes=0-0")).map_err(http_error)?;
             let total = if probe.status() == reqwest::StatusCode::PARTIAL_CONTENT {
                 let range = probe
                     .headers()

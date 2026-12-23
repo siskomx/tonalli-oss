@@ -86,8 +86,17 @@ The default `buildWeb` task runs the shared UI build and checksum packaging;
 check still verifies every file when that flag is used.
 
 The installable development APK is `android/app/build/outputs/apk/debug/app-debug.apk`.
-It uses Gradle's local debug signing key and is not a distributable signed release.
-The release APK is unsigned until a user-owned release key is configured.
+It is debuggable: anyone with authorized USB debugging can read its private files.
+Never publish it. `scripts/package-release.ps1` publishes the `assembleRelease` APK,
+which is not debuggable and takes its version from the workspace `Cargo.toml`.
+
+Without a configured key the release APK is signed with this computer's debug key
+(`~/.android/debug.keystore`), because the published previews use that signer. Back
+that file up privately: Android accepts an update only from the same signer, and a
+user who must uninstall loses their notes. To sign with another keystore set
+`TONALLI_KEYSTORE`, `TONALLI_KEYSTORE_PASSWORD`, `TONALLI_KEY_ALIAS` and
+`TONALLI_KEY_PASSWORD`. Moving existing users to a new key needs an `apksigner
+rotate` lineage signed by both keys; do not simply switch.
 Only ARM64 is packaged; both variants use the Rust release library.
 
 ## Real phone check (pending)

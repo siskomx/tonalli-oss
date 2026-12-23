@@ -40,7 +40,7 @@ export default function Gallery(){
     return()=>{closed=true;};
   },[selected?.id,csrf]);
   return <section className="space-y-5" data-testid="gallery-page"><h2>{t('nav.gallery')}</h2><p>{t('gallery.help')}</p>
-    <Link className="underline" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('gallery.import')}</Link>
+    <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('gallery.import')}</Link>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('gallery.failed')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}
     {selected&&mediaCategory(selected.name)==='images'&&<section className="app-card space-y-3" data-testid="gallery-viewer">

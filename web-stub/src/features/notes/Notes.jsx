@@ -140,19 +140,19 @@ export default function Notes() {
   const button = 'min-h-11 rounded border border-slate-500 bg-slate-100 px-3 py-2 text-slate-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700';
   return <section aria-label={t('notes.heading')} className="space-y-4">
     <h2 className="text-lg font-semibold">{t('notes.heading')}</h2>
-    {error && <p role="alert">{message}</p>}
+    {error && <p role={error === 'notes_locked' ? 'status' : 'alert'}>{message}</p>}
     {busy && <p role="status">{t('notes.working')}</p>}
     {notice && <p role="status">{notice}</p>}
     {!unlocked ? <>
       {error === 'lock_unconfirmed' && <button className={button} data-testid="notes-retry-lock" onClick={lock} disabled={busy}>{t('notes.retryLock')}</button>}
       <p>{t('notes.initialize')}</p>
       <form onSubmit={unlock} autoComplete="off" className="space-y-3">
-        <label>{t('notes.unlockWith')}<select className={input} value={kind} disabled={busy}
+        <label className="block">{t('notes.unlockWith')}<select className={input} value={kind} disabled={busy}
           onChange={(event) => { setKind(event.target.value); setCredential(''); }}>
           <option value="passphrase">{t('notes.passphrase')}</option>
           <option value="recovery_key">{t('notes.recovery')}</option>
         </select></label>
-        <label>{t(kind === 'passphrase' ? 'notes.passphrase' : 'notes.recovery')}
+        <label className="block">{t(kind === 'passphrase' ? 'notes.passphrase' : 'notes.recovery')}
           <input data-testid="notes-credential" className={input} type="password" value={credential} autoComplete="off"
             disabled={busy} onChange={(event) => setCredential(event.target.value)} /></label>
         <button className={button} data-testid="notes-unlock" disabled={busy || !credential} type="submit">{t('notes.unlock')}</button>
@@ -160,8 +160,8 @@ export default function Notes() {
       <details className="app-card" open={error === 'notes_not_initialized' ? true : undefined}><summary>{t('notes.create')}</summary>
         <p className="my-3">{t('notes.setupHelp')}</p>
         <form onSubmit={create} autoComplete="off" className="space-y-3">
-          <label>{t('notes.passphrase')}<input className={input} type="password" value={newPassphrase} maxLength={4096} disabled={busy} onChange={event => setNewPassphrase(event.target.value)} /></label>
-          <label>{t('notes.confirmPassphrase')}<input className={input} type="password" value={confirmation} maxLength={4096} disabled={busy} onChange={event => setConfirmation(event.target.value)} /></label>
+          <label className="block">{t('notes.passphrase')}<input className={input} type="password" value={newPassphrase} maxLength={4096} disabled={busy} onChange={event => setNewPassphrase(event.target.value)} /></label>
+          <label className="block">{t('notes.confirmPassphrase')}<input className={input} type="password" value={confirmation} maxLength={4096} disabled={busy} onChange={event => setConfirmation(event.target.value)} /></label>
           <button className={button} data-testid="notes-create" disabled={busy || !newPassphrase || !confirmation}>{t('notes.create')}</button>
         </form>
       </details>
@@ -192,9 +192,9 @@ export default function Notes() {
         </article>}
       <form onSubmit={add} autoComplete="off" className="space-y-3">
         <h3 className="font-semibold">{t(editingId ? 'notes.edit' : 'notes.addHeading')}</h3>
-        <label>{t('notes.title')}<input data-testid="notes-title" className={input} value={title}
+        <label className="block">{t('notes.title')}<input data-testid="notes-title" className={input} value={title}
           disabled={busy} onChange={(event) => setTitle(event.target.value)} /></label>
-        <label>{t('notes.body')}<textarea data-testid="notes-body" className={input} value={body}
+        <label className="block">{t('notes.body')}<textarea data-testid="notes-body" className={input} value={body}
           disabled={busy} onChange={(event) => setBody(event.target.value)} /></label>
         <button className={button} data-testid="notes-add" disabled={busy} type="submit">{t(editingId ? 'notes.saveChanges' : 'notes.add')}</button>
         {editingId && <button className={button} type="button" disabled={busy} onClick={() => { setEditingId(null); setTitle(''); setBody(''); }}>{t('notes.cancelEdit')}</button>}

@@ -935,7 +935,7 @@ dependency tree.
 
 Checked 2026-11-11 against npm 10.9.8 package-lock.json. Exact versions are pinned;
 licenses below are upstream declarations, not a security/compatibility audit.
-MapLibre 4.7.1, PMTiles 4.4.0 and Protomaps basemaps 5.7.0 declare BSD-3-Clause.
+MapLibre 5.24.1, PMTiles 4.4.0 and Protomaps basemaps 5.7.0 declare BSD-3-Clause.
 Playwright Core 1.65.0 is an Apache-2.0 development-only browser verifier; it
 uses installed Microsoft Edge and does not download or ship a bundled browser.
 Optional lock entries do not prove Android execution.
@@ -958,15 +958,17 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | @jridgewell/resolve-uri | 3.1.2 | MIT | [registry archive](https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz) |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT | [registry archive](https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz) |
 | @jridgewell/trace-mapping | 0.3.31 | MIT | [registry archive](https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz) |
-| @mapbox/geojson-rewind | 0.5.2 | ISC | [registry archive](https://registry.npmjs.org/@mapbox/geojson-rewind/-/geojson-rewind-0.5.2.tgz) |
 | @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | [registry archive](https://registry.npmjs.org/@mapbox/jsonlint-lines-primitives/-/jsonlint-lines-primitives-2.0.3.tgz) |
-| @mapbox/point-geometry | 0.1.0 | ISC | [registry archive](https://registry.npmjs.org/@mapbox/point-geometry/-/point-geometry-0.1.0.tgz) |
+| @mapbox/point-geometry | 1.1.0 | ISC | [registry archive](https://registry.npmjs.org/@mapbox/point-geometry/-/point-geometry-1.1.0.tgz) |
 | @mapbox/tiny-sdf | 2.3.0 | BSD-2-Clause | [registry archive](https://registry.npmjs.org/@mapbox/tiny-sdf/-/tiny-sdf-2.3.0.tgz) |
 | @mapbox/unitbezier | 0.0.1 | BSD-2-Clause | [registry archive](https://registry.npmjs.org/@mapbox/unitbezier/-/unitbezier-0.0.1.tgz) |
-| @mapbox/vector-tile | 1.3.1 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/@mapbox/vector-tile/-/vector-tile-1.3.1.tgz) |
+| @mapbox/unitbezier | 1.0.0 | BSD-2-Clause | [registry archive](https://registry.npmjs.org/@mapbox/unitbezier/-/unitbezier-1.0.0.tgz) |
+| @mapbox/vector-tile | 2.0.5 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/@mapbox/vector-tile/-/vector-tile-2.0.5.tgz) |
 | @mapbox/whoots-js | 3.1.0 | ISC | [registry archive](https://registry.npmjs.org/@mapbox/whoots-js/-/whoots-js-3.1.0.tgz) |
-| @maplibre/maplibre-gl-style-spec | 20.4.0 | ISC | [registry archive](https://registry.npmjs.org/@maplibre/maplibre-gl-style-spec/-/maplibre-gl-style-spec-20.4.0.tgz) |
-| quickselect | 2.0.0 | ISC | [registry archive](https://registry.npmjs.org/quickselect/-/quickselect-2.0.0.tgz) |
+| @maplibre/geojson-vt | 6.3.3 | ISC | [registry archive](https://registry.npmjs.org/@maplibre/geojson-vt/-/geojson-vt-6.3.3.tgz) |
+| @maplibre/maplibre-gl-style-spec | 24.10.0 | ISC | [registry archive](https://registry.npmjs.org/@maplibre/maplibre-gl-style-spec/-/maplibre-gl-style-spec-24.10.0.tgz) |
+| @maplibre/mlt | 1.6.1 | MIT OR Apache-2.0 | [registry archive](https://registry.npmjs.org/@maplibre/mlt/-/mlt-1.6.1.tgz) |
+| @maplibre/vt-pbf | 4.3.5 | MIT | [registry archive](https://registry.npmjs.org/@maplibre/vt-pbf/-/vt-pbf-4.3.5.tgz) |
 | @napi-rs/wasm-runtime | 1.2.6 | MIT | [registry archive](https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz) |
 | @oxc-project/types | 0.156.0 | MIT | [registry archive](https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz) |
 | @protomaps/basemaps | 5.7.0 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/@protomaps/basemaps/-/basemaps-5.7.0.tgz) |
@@ -1017,11 +1019,6 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | @types/deep-eql | 4.0.2 | MIT | [registry archive](https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz) |
 | @types/estree | 1.0.10 | MIT | [registry archive](https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz) |
 | @types/geojson | 7946.0.16 | MIT | [registry archive](https://registry.npmjs.org/@types/geojson/-/geojson-7946.0.16.tgz) |
-| @types/geojson-vt | 3.2.5 | MIT | [registry archive](https://registry.npmjs.org/@types/geojson-vt/-/geojson-vt-3.2.5.tgz) |
-| @types/mapbox__point-geometry | 0.1.4 | MIT | [registry archive](https://registry.npmjs.org/@types/mapbox__point-geometry/-/mapbox__point-geometry-0.1.4.tgz) |
-| @types/mapbox__vector-tile | 1.3.4 | MIT | [registry archive](https://registry.npmjs.org/@types/mapbox__vector-tile/-/mapbox__vector-tile-1.3.4.tgz) |
-| @types/pbf | 3.0.5 | MIT | [registry archive](https://registry.npmjs.org/@types/pbf/-/pbf-3.0.5.tgz) |
-| @types/supercluster | 7.1.3 | MIT | [registry archive](https://registry.npmjs.org/@types/supercluster/-/supercluster-7.1.3.tgz) |
 | @vitest/mocker | 5.1.0 | MIT | [registry archive](https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.0.tgz) |
 | @vitest/spy | 5.1.0 | MIT | [registry archive](https://registry.npmjs.org/@vitest/spy/-/spy-5.1.0.tgz) |
 | assertion-error | 2.0.1 | MIT | [registry archive](https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz) |
@@ -1036,18 +1033,11 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | fdir | 6.5.0 | MIT | [registry archive](https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz) |
 | fflate | 0.8.3 | MIT | [registry archive](https://registry.npmjs.org/fflate/-/fflate-0.8.3.tgz) |
 | fsevents | 2.3.3 | MIT | [registry archive](https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz) |
-| geojson-vt | 4.0.3 | ISC | [registry archive](https://registry.npmjs.org/geojson-vt/-/geojson-vt-4.0.3.tgz) |
-| get-stream | 6.0.1 | MIT | [registry archive](https://registry.npmjs.org/get-stream/-/get-stream-6.0.1.tgz) |
 | gl-matrix | 3.4.4 | MIT | [registry archive](https://registry.npmjs.org/gl-matrix/-/gl-matrix-3.4.4.tgz) |
-| global-prefix | 4.0.0 | MIT | [registry archive](https://registry.npmjs.org/global-prefix/-/global-prefix-4.0.0.tgz) |
 | graceful-fs | 4.2.11 | ISC | [registry archive](https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz) |
-| ieee754 | 1.2.1 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/ieee754/-/ieee754-1.2.1.tgz) |
-| ini | 4.1.3 | ISC | [registry archive](https://registry.npmjs.org/ini/-/ini-4.1.3.tgz) |
-| isexe | 3.1.5 | BlueOak-1.0.0 | [registry archive](https://registry.npmjs.org/isexe/-/isexe-3.1.5.tgz) |
 | jiti | 2.7.0 | MIT | [registry archive](https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz) |
 | json-stringify-pretty-compact | 4.0.0 | MIT | [registry archive](https://registry.npmjs.org/json-stringify-pretty-compact/-/json-stringify-pretty-compact-4.0.0.tgz) |
 | kdbush | 4.1.0 | ISC | [registry archive](https://registry.npmjs.org/kdbush/-/kdbush-4.1.0.tgz) |
-| kind-of | 6.0.3 | MIT | [registry archive](https://registry.npmjs.org/kind-of/-/kind-of-6.0.3.tgz) |
 | lightningcss | 1.33.0 | MPL-2.0 | [registry archive](https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz) |
 | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | [registry archive](https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.33.0.tgz) |
 | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | [registry archive](https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz) |
@@ -1061,12 +1051,13 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | [registry archive](https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.33.0.tgz) |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | [registry archive](https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz) |
 | magic-string | 1.4.5 | MIT | [registry archive](https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz) |
-| maplibre-gl | 4.7.1 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-4.7.1.tgz) |
+| maplibre-gl | 5.24.1 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-5.24.1.tgz) |
 | minimist | 1.2.8 | MIT | [registry archive](https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz) |
 | murmurhash-js | 1.0.0 | MIT | [registry archive](https://registry.npmjs.org/murmurhash-js/-/murmurhash-js-1.0.0.tgz) |
 | nanoid | 3.3.20 | MIT | [registry archive](https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz) |
 | obug | 3.0.0 | MIT | [registry archive](https://registry.npmjs.org/obug/-/obug-3.0.0.tgz) |
-| pbf | 3.3.0 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/pbf/-/pbf-3.3.0.tgz) |
+| pbf | 4.0.2 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/pbf/-/pbf-4.0.2.tgz) |
+| pbf | 5.2.1 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/pbf/-/pbf-5.2.1.tgz) |
 | picocolors | 1.1.1 | ISC | [registry archive](https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz) |
 | picomatch | 4.0.7 | MIT | [registry archive](https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz) |
 | playwright-core | 1.65.0 | Apache-2.0 | [registry archive](https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.0.tgz) |
@@ -1081,12 +1072,10 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | react-router-dom | 7.18.5 | MIT | [registry archive](https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.5.tgz) |
 | resolve-protobuf-schema | 2.1.0 | MIT | [registry archive](https://registry.npmjs.org/resolve-protobuf-schema/-/resolve-protobuf-schema-2.1.0.tgz) |
 | rolldown | 1.2.19 | MIT | [registry archive](https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz) |
-| rw | 1.3.3 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/rw/-/rw-1.3.3.tgz) |
 | scheduler | 0.28.0 | MIT | [registry archive](https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz) |
 | set-cookie-parser | 2.7.3 | MIT | [registry archive](https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.3.tgz) |
 | source-map-js | 1.2.2 | BSD-3-Clause | [registry archive](https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz) |
 | std-env | 4.3.0 | MIT | [registry archive](https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz) |
-| supercluster | 8.0.1 | ISC | [registry archive](https://registry.npmjs.org/supercluster/-/supercluster-8.0.1.tgz) |
 | tailwindcss | 4.3.5 | MIT | [registry archive](https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.5.tgz) |
 | tapable | 2.3.3 | MIT | [registry archive](https://registry.npmjs.org/tapable/-/tapable-2.3.3.tgz) |
 | tinybench | 6.2.3 | MIT | [registry archive](https://registry.npmjs.org/tinybench/-/tinybench-6.2.3.tgz) |
@@ -1096,11 +1085,9 @@ plugin 4.3.5 (all declare MIT). Installed with scripts/audit/funding disabled.
 | tslib | 2.9.1 | 0BSD | [registry archive](https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz) |
 | vite | 8.3.8 | MIT | [registry archive](https://registry.npmjs.org/vite/-/vite-8.3.8.tgz) |
 | vitest | 5.1.0 | MIT | [registry archive](https://registry.npmjs.org/vitest/-/vitest-5.1.0.tgz) |
-| vt-pbf | 3.1.3 | MIT | [registry archive](https://registry.npmjs.org/vt-pbf/-/vt-pbf-3.1.3.tgz) |
-| which | 4.0.0 | ISC | [registry archive](https://registry.npmjs.org/which/-/which-4.0.0.tgz) |
 | why-is-node-running | 3.2.1 | MIT | [registry archive](https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz) |
 
-Total: 149 locked dependency records.
+Total: 136 locked dependency records.
 
 The six optional WASM-package entries without their own `resolved` field are
 bundled inside the linked `@tailwindcss/oxide-wasm32-wasi` archive. These source
@@ -1122,7 +1109,7 @@ Unmodified Vite notice remains at `web-stub/public/assets/vite-LICENSE.txt`.
 The generated map archive retains MapLibre, PMTiles and basemaps BSD notices,
 the upstream Mapzen MIT icon notice and Noto SIL OFL 1.1. Exact component paths,
 source URLs, byte counts and SHA-256 are recorded in `docs/spike/map-assets.toml`.
-MapLibre source revision `87486a5ef2085e600e8fa4e31252629dd8488dcd`;
+MapLibre source revision `0f7640506c04f50a943a18fac811bf307f212b46`;
 PMTiles source revision `6f6c9c8697f26c5394dc351f04cec08656e905b6`;
 basemaps source revision `c4cac3d4b3b0c0b657bf61ebaa89659e83f4a362`;
 Playwright source revision `a1f35e1955976e84411f9c10358228a80b763ebe`.

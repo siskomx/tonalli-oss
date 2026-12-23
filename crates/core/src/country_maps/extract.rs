@@ -153,6 +153,7 @@ fn library_path() -> Result<PathBuf, PackError> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     root: &Path,
     source: &Snapshot,

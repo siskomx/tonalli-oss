@@ -46,7 +46,11 @@ fn digest(path: &Path) -> Result<(u64, String), PackError> {
         hasher.update(&buffer[..read]);
         total += read as u64;
     }
-    let hex = hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect();
+    let hex = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
     Ok((total, hex))
 }
 
@@ -125,7 +129,7 @@ fn value<'a>(arguments: &'a [String], flag: &str) -> Result<&'a str, PackError> 
         .position(|argument| argument == flag)
         .and_then(|index| arguments.get(index + 1))
         .map(String::as_str)
-        .ok_or_else(|| usage())
+        .ok_or_else(usage)
 }
 
 fn usage() -> PackError {
@@ -145,7 +149,10 @@ pub fn run(arguments: &[String]) -> Result<(), PackError> {
             Ok(())
         }
         Some("update-manifest") => {
-            let notes = match arguments.iter().position(|argument| argument == "--notes-file") {
+            let notes = match arguments
+                .iter()
+                .position(|argument| argument == "--notes-file")
+            {
                 Some(index) => {
                     let path = arguments.get(index + 1).ok_or_else(usage)?;
                     String::from_utf8(bounded_file(Path::new(path), 16 * 1024)?)
@@ -174,7 +181,10 @@ pub fn run(arguments: &[String]) -> Result<(), PackError> {
                 Path::new(value(arguments, "--key")?),
                 Path::new(value(arguments, "--out-dir")?),
             )?;
-            println!("Signed update manifest {}; private key and packages were preserved.", release.version);
+            println!(
+                "Signed update manifest {}; private key and packages were preserved.",
+                release.version
+            );
             Ok(())
         }
         _ => Err(usage()),

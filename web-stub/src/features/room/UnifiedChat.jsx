@@ -10,7 +10,7 @@ export default function UnifiedChat(){
   useEffect(()=>{let active=true;if(privateDevice)connectionRequest(csrf,'').then(v=>{if(active)setConnection(v);}).catch(()=>{});return()=>{active=false;};},[csrf,privateDevice]);
   const ready=details=>void markReady({feature:'room',...details});
   async function disconnect(){await connectionRequest(csrf,'/disconnect',{});setConnection({connected:false});setDestination('local');}
-  return <section className="space-y-4">{privateDevice&&<label className="block">{es?'Destino':'Destination'}<select className="block border rounded p-2" value={destination} onChange={e=>{markPending();setDestination(e.target.value);}}><option value="local">{es?'Sala local':'Local room'}</option>{canUseMesh&&<option value="radio">{es?'Radio':'Radio'}</option>}<option value="broker">{es?'Servidor de Chat':'Chat broker'}</option></select></label>}
+  return <section className="space-y-4">{privateDevice&&<label className="block">{es?'Destino':'Destination'}<select className="block border rounded p-2" value={destination} onChange={e=>{markPending();setDestination(e.target.value);}}><option value="local">{es?'Sala local':'Local room'}</option>{canUseMesh&&<option value="radio">{es?'Radio':'Radio'}</option>}<option value="broker">{es?'Servidor de Chat':'Chat server'}</option></select></label>}
     {destination==='local'?<LocalRoom/>:destination==='radio'?<RadioChat onReady={ready}/>:connection?.connected?<BrokerChat key={`${connection.url}:${connection.user?.id}:${connection.epoch}`} language={language} initialSession={{csrf,chat_user:connection.user}} endpoint="/api/connections/chat/proxy" onDisconnect={disconnect} onReady={ready}/>:<ChatConnections changed={setConnection} onReady={ready}/>}
   </section>;
 }

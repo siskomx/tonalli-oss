@@ -5,6 +5,17 @@
 @source "../";
 @source "../../index.html";
 
+:root { --focus-ring: #424420; --color-alert: #9f1c14; }
+:root[data-theme="dark"] { --focus-ring: #d7dfc1; --color-alert: #ffb4a9; }
+/* Defaults for plain controls, so none is left looking like text; component classes still win. */
+@layer base {
+  .app-main select, .app-main textarea, .app-main input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) { max-width: 100%; border: 1px solid #7b818a; border-radius: .375rem; }
+  .app-main select { min-height: 44px; padding: 8px 12px; background: var(--color-surface-primary); }
+  .app-main input[type="checkbox"], .app-main input[type="radio"] { width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; accent-color: #424420; }
+  .app-main input[type="file"] { max-width: 100%; }
+  .app-main input[type="file"]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 8px 16px; border: 1px solid #93977c; border-radius: 8px; font-weight: 600; }
+  [role="alert"] { color: var(--color-alert); }
+}
 body { margin: 0; background: #faf9f5; color: #172033; font-family: system-ui, sans-serif; }
 :root[data-theme="dark"] { color-scheme: dark; --color-surface-primary: #20252c; --color-surface-secondary: #292f38; --color-text-primary: #f3f4f6; --color-text-secondary: #c4c9d2; --color-text-muted: #aeb7c4; --color-border-default: #687180; --color-border-subtle: #434b57; --color-desert-sand: #252b22; }
 :root[data-theme="dark"] body { background: #171c22; color: #f3f4f6; }
@@ -13,6 +24,7 @@ body { margin: 0; background: #faf9f5; color: #172033; font-family: system-ui, s
 :root[data-theme="dark"] .sidebar-item:hover { background: #3b4432; }
 :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background: #171c22; color: #f3f4f6; border-color: #687180; }
 :root[data-theme="dark"] :not(iframe)[class~="bg-white"], :root[data-theme="dark"] button[class~="bg-slate-100"] { background: #20252c; color: #f3f4f6; }
+:root[data-theme="dark"] [class~="border-slate-100"], :root[data-theme="dark"] [class~="border-slate-300"] { border-color: #434b57; }
 :root[data-theme="dark"] a[class~="hover:bg-slate-100"]:hover { background: #353e49; }
 
 @theme {
@@ -22,14 +34,13 @@ body { margin: 0; background: #faf9f5; color: #172033; font-family: system-ui, s
   --color-surface-secondary: #f9fafb;
   --color-text-primary: #111827;
   --color-text-secondary: #6b7280;
-  --color-text-muted: #9ca3af;
+  --color-text-muted: #6b7280;
   --color-border-default: #d1d5db;
   --color-border-subtle: #e5e7eb;
 }
 .chat-ui { min-height: 28rem; }
-.chat-control { min-height: 44px; border: 1px solid #d1d5db; border-radius: .5rem; padding: .5rem 1rem; background: #424420; color: white; }
-.chat-control:focus-visible { outline: 2px solid #424420; outline-offset: 2px; }
-.chat-control:disabled { opacity: .5; }
+.primary-button, .chat-control { min-height: 44px; border: 1px solid #d1d5db; border-radius: .5rem; padding: .5rem 1rem; background: #424420; color: white; }
+.primary-button:disabled, .chat-control:disabled { opacity: .5; }
 .app-layout { min-height: 100dvh; }
 .desktop-sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; overflow-y: auto; background: var(--color-desert-sand); border-right: 1px solid #dedaca; }
 .sidebar-content { display: flex; flex-direction: column; gap: 28px; padding: 24px; min-height: 100%; }
@@ -51,7 +62,10 @@ body { margin: 0; background: #faf9f5; color: #172033; font-family: system-ui, s
 .icon-button { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: 8px; }
 button, a, summary { touch-action: manipulation; }
 summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #424420; outline-offset: 3px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.skip-link { position: fixed; left: 16px; top: 16px; opacity: 0; pointer-events: none; z-index: 50; padding: 12px 16px; border-radius: 8px; background: #424420; color: white; font-weight: 600; }
+.skip-link:focus { opacity: 1; pointer-events: auto; }
+#main-content:focus { outline: none; }
 .mobile-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(320px, 90vw); max-height: 100dvh; height: 100dvh; border: none; background: var(--color-desert-sand); }
 .mobile-drawer::backdrop { background: #17203366; }
 .drawer-close { position: absolute; right: 8px; top: 8px; }

@@ -57,10 +57,22 @@ fn versions_order_like_releases_do() {
 #[test]
 fn malformed_versions_are_rejected() {
     for text in [
-        "", "1", "1.0", "1.0.x", "1.0.0.0", "-1.0.0", "1.0.0-", "1.0.0-pre..1", "1.0.0 ",
-        "99999999999999999999.0.0", "1.0.0-pré",
+        "",
+        "1",
+        "1.0",
+        "1.0.x",
+        "1.0.0.0",
+        "-1.0.0",
+        "1.0.0-",
+        "1.0.0-pre..1",
+        "1.0.0 ",
+        "99999999999999999999.0.0",
+        "1.0.0-pré",
     ] {
-        assert!(text.parse::<Version>().is_err(), "{text:?} must be rejected");
+        assert!(
+            text.parse::<Version>().is_err(),
+            "{text:?} must be rejected"
+        );
     }
 }
 
@@ -203,7 +215,10 @@ fn unsafe_sources_are_refused() {
         "../../etc",
         "owner/re po",
     ] {
-        assert!(normalize_source(input).is_err(), "{input:?} must be refused");
+        assert!(
+            normalize_source(input).is_err(),
+            "{input:?} must be refused"
+        );
     }
 }
 
@@ -211,13 +226,29 @@ fn unsafe_sources_are_refused() {
 fn the_trusted_key_must_be_exactly_32_bytes_of_hex() {
     use tonalli_core::update::parse_public_key;
     let pair = key(7);
-    let hex: String = pair.public_key().as_ref().iter().map(|b| format!("{b:02x}")).collect();
-    assert_eq!(parse_public_key(&hex).unwrap().as_slice(), pair.public_key().as_ref());
+    let hex: String = pair
+        .public_key()
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     assert_eq!(
-        parse_public_key(&format!("  {}  ", hex.to_uppercase())).unwrap().as_slice(),
+        parse_public_key(&hex).unwrap().as_slice(),
         pair.public_key().as_ref()
     );
-    for bad in ["", "abcd", &hex[..62], &format!("{hex}00"), &"zz".repeat(32)] {
+    assert_eq!(
+        parse_public_key(&format!("  {}  ", hex.to_uppercase()))
+            .unwrap()
+            .as_slice(),
+        pair.public_key().as_ref()
+    );
+    for bad in [
+        "",
+        "abcd",
+        &hex[..62],
+        &format!("{hex}00"),
+        &"zz".repeat(32),
+    ] {
         assert!(parse_public_key(bad).is_err(), "{bad:?} must be refused");
     }
 }

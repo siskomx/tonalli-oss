@@ -1,5 +1,5 @@
 //! Explicit private model controls. Existing content jobs acquire files; Core owns loading.
-use super::{ChatState, ServerState, failure, poisoned};
+use super::{failure, poisoned, ChatState, ServerState};
 use crate::{
     ai::{self, AiHandle, ModelKind},
     catalog::{Catalog, CatalogEntry, CatalogKind},
@@ -7,18 +7,18 @@ use crate::{
     pack::PackError,
 };
 use axum::{
-    Json,
-    extract::{State, rejection::JsonRejection},
+    extract::{rejection::JsonRejection, State},
     http::StatusCode,
     response::{IntoResponse, Response},
+    Json,
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Arc,
         atomic::{AtomicBool, Ordering},
+        Arc,
     },
 };
 

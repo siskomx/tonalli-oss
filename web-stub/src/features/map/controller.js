@@ -16,7 +16,7 @@ export function mountMap({ container, selection, language, status, locationStatu
   async function style() {
     const response = await fetch(language.value === 'es' ? '/assets/map/style-es.json' : '/assets/map/style.json', { cache: 'no-store', credentials: 'same-origin' });
     if (!response.ok) throw new Error(`map_style_${response.status}`);
-    return createMapStyle(await response.json(), packs, t('map.credit'));
+    return createMapStyle(await response.json(), packs, t('map.credit'), location.origin);
   }
   function choose() {
     const address = new URL(location.href);

@@ -1,17 +1,46 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tonalli pairing</title>
-<h1>Pair with Tonalli</h1>
-<form><label>Pairing code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
-<label>Device name <input name="label" maxlength="64" required autocomplete="off"></label><button>Pair</button></form><p role="status"></p>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect to Tonalli</title>
+<style>
+:root{color-scheme:light dark;--page:#f6f5f1;--card:#fff;--text:#1d211d;--muted:#565d56;--line:#7d857d;--action:#35522d;--on-action:#fff;--error:#a3231b}
+@media (prefers-color-scheme:dark){:root{--page:#171a17;--card:#222622;--text:#eef0ec;--muted:#b5bcb4;--line:#8d958c;--action:#a9cf9c;--on-action:#142010;--error:#ffb0a8}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;background:var(--page);color:var(--text);font:1rem/1.5 system-ui,sans-serif}
+main{width:100%;max-width:24rem;padding:1.5rem;border-radius:.75rem;background:var(--card)}
+h1{margin:0 0 .5rem;font-size:1.5rem}
+p{margin:0 0 1rem;color:var(--muted)}
+label{display:block;margin-bottom:1rem;font-weight:600}
+input{display:block;width:100%;min-height:3rem;margin-top:.25rem;padding:.5rem .75rem;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit;font:inherit;font-weight:400}
+[name=code]{font-size:1.5rem;letter-spacing:.3em}
+button{width:100%;min-height:3rem;border:0;border-radius:.5rem;background:var(--action);color:var(--on-action);font:inherit;font-weight:600}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+[role=alert]{margin:1rem 0 0;color:var(--error)}[role=alert]:empty{display:none}
+</style>
+<main>
+<h1 data-t="title">Connect to Tonalli</h1>
+<p data-t="help">Enter the 6-digit code shown on the device that is sharing.</p>
+<form><label><span data-t="code">Pairing code</span> <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus autocomplete="one-time-code"></label>
+<label><span data-t="label">Name for this device</span> <input name="label" maxlength="64" required autocomplete="off"></label><button data-t="pair">Connect</button></form><p role="alert"></p>
+</main>
 <script>
+const english={title:'Connect to Tonalli',help:'Enter the 6-digit code shown on the device that is sharing.',code:'Pairing code',label:'Name for this device',pair:'Connect',
+  wrong:'That code is not correct or has expired. Check the code on the device that is sharing.',busy:'Too many attempts. Wait a minute and try again.',full:'The device that is sharing cannot accept more devices. Remove one there and try again.',failed:'Could not connect. Try again.',offline:'The device that is sharing cannot be reached. Check that both are on the same Wi-Fi.'};
+const spanish={title:'Conectar con Tonalli',help:'Escribe el código de 6 dígitos que aparece en el dispositivo que comparte.',code:'Código de vinculación',label:'Nombre para este dispositivo',pair:'Conectar',
+  wrong:'El código no es correcto o ya caducó. Revisa el código en el dispositivo que comparte.',busy:'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',full:'El dispositivo que comparte no puede aceptar más dispositivos. Quita uno allí e inténtalo de nuevo.',failed:'No se pudo conectar. Inténtalo de nuevo.',offline:'No se puede contactar con el dispositivo que comparte. Comprueba que ambos estén en la misma red Wi-Fi.'};
+const language=(navigator.languages||[navigator.language]).map(tag=>String(tag).slice(0,2).toLowerCase()).find(tag=>tag==='es'||tag==='en')||'en';
+const text=language==='es'?spanish:english;
+document.documentElement.lang=language;document.title=text.title;
+for(const element of document.querySelectorAll('[data-t]'))element.textContent=text[element.dataset.t];
 document.querySelector('form').addEventListener('submit',async event=>{
   event.preventDefault();
-  const status=document.querySelector('[role=status]');
+  const status=document.querySelector('[role=alert]'),button=document.querySelector('button');
+  status.textContent='';button.disabled=true;
   try {
     const form=new FormData(event.target);
     const reply=await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:form.get('code'),label:form.get('label')})});
-    if(reply.ok) location.replace('/');
-    else status.textContent=reply.status===429?'Too many attempts. Try again later.':'Pairing failed. Check the code and device limit.';
-  } catch { status.textContent='Connection unavailable.'; }
+    if(reply.ok){location.replace('/');return;}
+    status.textContent={401:text.wrong,429:text.busy,409:text.full}[reply.status]||text.failed;
+  } catch { status.textContent=text.offline; }
+  button.disabled=false;
 });
 </script></html>

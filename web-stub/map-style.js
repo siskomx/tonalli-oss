@@ -1,9 +1,11 @@
-export function createMapStyle(base, packs, credit = '© OpenStreetMap · Protomaps') {
+export function createMapStyle(base, packs, credit = '© OpenStreetMap · Protomaps', origin = '') {
   const style = structuredClone(base);
+  // MapLibre refuses a relative sprite address before transformRequest can complete it.
+  if (origin && style.sprite) style.sprite = new URL(style.sprite, origin).href;
   style.sources = Object.create(null);
   style.layers = [];
   for (const pack of packs) {
-    // MapLibre 4.7.1 also indexes ordinary objects by source ID; prefix valid pack IDs.
+    // MapLibre 5.24.1 also indexes ordinary objects by source ID; prefix valid pack IDs.
     const sourceId = `pack:${pack.id}`;
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(pack.id) || Object.hasOwn(style.sources, sourceId)) {
       throw new Error('Invalid or duplicate installed map ID');

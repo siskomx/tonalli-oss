@@ -35,13 +35,17 @@ try {
     }
     if (-not $copied) {
         & robocopy $backup $Target /MIR @quiet | Out-Null
+        if ($LASTEXITCODE -ge 8) {
+            throw "Copying the update failed and the previous version could not be fully restored. Its complete copy is in: $backup"
+        }
         throw 'Copying the update failed; the previous version was restored.'
     }
-    Remove-Item -LiteralPath $Source -Recurse -Force
-    Remove-Item -LiteralPath $backup -Recurse -Force
-    Set-Content -LiteralPath $log -Value 'ok' -Encoding ASCII
+    [IO.File]::WriteAllText($log, 'ok')
+    # The update is in place; a leftover copy is harmless and is replaced by the next update.
+    Remove-Item -LiteralPath $Source -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-    Set-Content -LiteralPath $log -Value ('failed: ' + $_.Exception.Message) -Encoding ASCII
+    [IO.File]::WriteAllText($log, 'failed: ' + $_.Exception.Message)
 }
 if ($relaunch) {
     if ($AppArgs) { Start-Process -FilePath $Exe -WorkingDirectory $Target -ArgumentList $AppArgs }

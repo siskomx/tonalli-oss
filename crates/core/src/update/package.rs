@@ -25,7 +25,10 @@ fn relative(name: &str, prefix: &str) -> Result<PathBuf, PackError> {
     let name = name.replace('\\', "/");
     let name = name.as_str();
     let tail = name.strip_prefix(prefix).ok_or_else(|| {
-        refused(&format!("entry outside the package folder: {}", name.chars().take(120).collect::<String>()))
+        refused(&format!(
+            "entry outside the package folder: {}",
+            name.chars().take(120).collect::<String>()
+        ))
     })?;
     let mut path = PathBuf::new();
     for part in tail.trim_end_matches('/').split('/') {
@@ -98,7 +101,10 @@ fn extract(
             fs::create_dir_all(parent)?;
         }
         let mut entry = zip.by_index(index).map_err(corrupt)?;
-        let mut output = fs::OpenOptions::new().write(true).create_new(true).open(&target)?;
+        let mut output = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)?;
         let written = io::copy(&mut (&mut entry).take(size), &mut output)?;
         if written != size {
             return Err(PackError::Truncated);

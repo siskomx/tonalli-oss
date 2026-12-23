@@ -29,13 +29,13 @@ export default function Music(){
   return <section className="space-y-5" data-testid="music-page"><h2>{t('nav.music')}</h2><p>{t('music.help')}</p>
     {error&&<p role="alert">{t('music.failed')}</p>}{!state?<p role="status">{t('app.loading')}</p>:<>
       <section className="app-card space-y-3"><h3>{t('music.tracks')}</h3>
-        <Link className="underline" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('music.import')}</Link>
+        <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('music.import')}</Link>
         <Input name="music-search" label={t('unified.search')} type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
         {!tracks.length&&<p>{t('music.empty')}</p>}
         <ul className="space-y-3">{tracks.slice(page*100,page*100+100).map(file=><li key={file.id} className="flex flex-wrap gap-2 items-center"><span className="break-words">{file.name}{file.folder?` · ${file.folder}`:''}</span>
           <button className="primary-button" disabled={busy} onClick={()=>void command('queue',{tracks:[file.id],current:0}).then(result=>{if(result)void music.play();})}>{t('music.play')}</button>
           <button className="secondary-button" disabled={busy} onClick={()=>changeQueue([...state.queue.tracks,file.id],state.queue.current??0)}>{t('music.addQueue')}</button></li>)}</ul>
-        {tracks.length>100&&<div className="flex gap-2"><button disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button disabled={(page+1)*100>=tracks.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}
+        {tracks.length>100&&<div className="flex gap-2"><button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(page+1)*100>=tracks.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}
       </section>
       <section className="app-card space-y-3"><h3>{t('music.queue')}</h3>{!state.queue.tracks.length&&<p>{t('music.queueEmpty')}</p>}
         <ol className="space-y-2">{state.queue.tracks.map((id,index)=><li key={`${index}:${id}`} className="flex flex-wrap gap-2 items-center" aria-current={index===state.queue.current?'true':undefined}>

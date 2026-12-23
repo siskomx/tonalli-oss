@@ -714,7 +714,11 @@ fn unpaired_navigation_and_probe_paths_reach_pairing_without_weakening_denials()
     let html = [("Accept", "text/html,application/xhtml+xml")];
     for path in ["/library", "/article", "/map"] {
         let reply = f.request("GET", path, &html, &[]);
-        assert_eq!((reply.status, location(&reply).as_deref()), (302, Some("/pair")), "{path}");
+        assert_eq!(
+            (reply.status, location(&reply).as_deref()),
+            (302, Some("/pair")),
+            "{path}"
+        );
     }
     let stale = [
         ("Accept", "text/html"),
@@ -725,11 +729,36 @@ fn unpaired_navigation_and_probe_paths_reach_pairing_without_weakening_denials()
 
     assert_eq!(f.request("GET", "/api/maps", &html, &[]).status, 401);
     assert_eq!(f.request("POST", "/", &html, &[]).status, 401);
-    assert_eq!(f.request("GET", "/zim/visible/C/Home", &[], &[]).status, 401);
+    assert_eq!(
+        f.request("GET", "/zim/visible/C/Home", &[], &[]).status,
+        401
+    );
     assert_eq!(f.request("GET", "/notes", &html, &[]).status, 404);
-    assert_eq!(f.request("GET", "/generate_204?x=1", &[("Cookie", "tonalli_lan_api=forged")], &[]).status, 302);
-    assert_eq!(f.request("GET", "/", &[("Host", "connectivitycheck.example")], &[]).status, 403);
-    assert_eq!(f.request("GET", "/generate_204", &[("Origin", "https://external.invalid")], &[]).status, 403);
+    assert_eq!(
+        f.request(
+            "GET",
+            "/generate_204?x=1",
+            &[("Cookie", "tonalli_lan_api=forged")],
+            &[]
+        )
+        .status,
+        302
+    );
+    assert_eq!(
+        f.request("GET", "/", &[("Host", "connectivitycheck.example")], &[])
+            .status,
+        403
+    );
+    assert_eq!(
+        f.request(
+            "GET",
+            "/generate_204",
+            &[("Origin", "https://external.invalid")],
+            &[]
+        )
+        .status,
+        403
+    );
 
     let paired = f.pair("laptop");
     assert_eq!(f.api("/api/maps", &paired).status, 200);
@@ -850,7 +879,9 @@ fn hiding_an_item_on_a_running_share_removes_it_for_paired_readers_at_once() {
     );
 
     // Hiding is removal only: repeating it or naming unknown items changes nothing else.
-    media.hide(&["nothing".into()], &["nothing".into()]).unwrap();
+    media
+        .hide(&["nothing".into()], &["nothing".into()])
+        .unwrap();
     assert_eq!(listed(&f), vec![ids[0].clone()]);
     assert!(media.hide(&[], &vec!["x".to_owned(); 1025]).is_err());
 }
@@ -1717,21 +1748,26 @@ fn kick_is_rechecked_on_the_same_tls_keepalive_connection() {
 fn http_request_burst_hits_the_real_peer_limiter() {
     let f = Fixture::new(8);
     let c = f.pair("burst reader");
-    let mut stream = f.connect();
-    let request = format!(
-        "GET /api/session HTTP/1.1\r\nHost: {}\r\nCookie: {}\r\nSec-Fetch-Dest: empty\r\n\r\n",
-        f.server.local_addr(),
-        c.api
-    );
-    let batch = request.repeat(100);
-    stream.write_all(batch.as_bytes()).unwrap();
-    stream.flush().unwrap();
-    let replies: Vec<_> = (0..100).map(|_| read_reply(&mut stream).status).collect();
+    let burst = |cookie: &str| -> Vec<u16> {
+        let mut stream = f.connect();
+        let request = format!(
+            "GET /api/session HTTP/1.1\r\nHost: {}\r\nCookie: {cookie}\r\nSec-Fetch-Dest: empty\r\n\r\n",
+            f.server.local_addr(),
+        );
+        stream.write_all(request.repeat(100).as_bytes()).unwrap();
+        stream.flush().unwrap();
+        (0..100).map(|_| read_reply(&mut stream).status).collect()
+    };
+    let strangers = burst("tonalli_lan_api=wrong");
     assert!(
-        replies.contains(&429),
+        strangers.contains(&429),
         "HTTP route was not wired through the bounded peer limiter"
     );
-    assert!(replies.iter().all(|status| matches!(status, 200 | 429)));
+    assert!(strangers.iter().all(|status| matches!(status, 401 | 429)));
+    assert!(
+        burst(&c.api).iter().all(|status| *status == 200),
+        "a paired page load must not be cut short by its address's unpaired budget"
+    );
 }
 
 #[test]

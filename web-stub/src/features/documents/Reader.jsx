@@ -16,7 +16,7 @@ export default function Reader(){
   const pdf=selected?.name.toLowerCase().endsWith('.pdf');
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data&&!selected)void route.markReady({feature:'reader'});},[files.data,files.error,selected,route]);
   return <section className="space-y-5" data-testid="document-page"><h2>{t('nav.reader')}</h2><p>{t('document.help')}</p>
-    <Link className="underline" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('document.import')}</Link>
+    <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('document.import')}</Link>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('files.error.files_unavailable')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}
     {selected&&<section className="space-y-4" key={`${selected.id}:${selected.version}`}><h3 className="break-words">{selected.name}</h3>

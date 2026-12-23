@@ -78,14 +78,17 @@ async fn guard(
             return StatusCode::FORBIDDEN.into_response();
         }
         if state.stop.is_cancelled() { return StatusCode::SERVICE_UNAVAILABLE.into_response(); }
-        let admission = state.sessions.lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE).and_then(|mut sessions| sessions.admit(peer.address.ip(), Instant::now()));
+        let path = normalized(request.uri().path());
+        let api = path.as_deref().is_some_and(|path| path == "/api" || path.starts_with("/api/"));
+        let name = if api { "tonalli_lan_api" } else { "tonalli_lan_content" };
+        let token = cookie(request.headers(), name);
+        let admission = state.sessions.lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)
+            .and_then(|mut sessions| sessions.admit_request(peer.address.ip(), token.map(|token| (token, api)), Instant::now()));
         if let Err(status) = admission { return status.into_response(); }
-        let Some(path) = normalized(request.uri().path()) else { return StatusCode::NOT_FOUND.into_response(); };
+        let Some(path) = path else { return StatusCode::NOT_FOUND.into_response(); };
         if private_path(&path) || (path.split('/').nth(1) == Some("pair") && request.uri().path() != "/pair") { return StatusCode::NOT_FOUND.into_response(); }
         if request.uri().path() == "/pair" { return public_response(&state, next.run(request).await).await; }
-        let api = path == "/api" || path.starts_with("/api/");
-        let name = if api { "tonalli_lan_api" } else { "tonalli_lan_content" };
-        let Some(token) = cookie(request.headers(), name) else { return unauthenticated(&request, &path, api); };
+        let Some(token) = token else { return unauthenticated(&request, &path, api); };
         let session = match state.sessions.lock() {
             Ok(sessions) => sessions.authenticate(token, api),
             Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
@@ -133,7 +136,11 @@ fn unauthenticated(request: &Request, path: &str, api: bool) -> Response {
             .headers()
             .get_all(header::ACCEPT)
             .iter()
-            .any(|value| value.to_str().is_ok_and(|value| value.contains("text/html")));
+            .any(|value| {
+                value
+                    .to_str()
+                    .is_ok_and(|value| value.contains("text/html"))
+            });
     if api || !reads || !landing {
         return StatusCode::UNAUTHORIZED.into_response();
     }
@@ -328,7 +335,7 @@ fn room_request(
 
 async fn pair_page() -> Response {
     let mut response = Html(include_str!("pair.html")).into_response();
-    response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"));
+    response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"));
     response
 }
 

@@ -367,11 +367,18 @@ async fn native_connection_uses_existing_reader_routes_and_keeps_local_state_pri
 }
 
 /// Connects a fresh private app to `host`, saves "visible" and returns its final copy state.
-async fn copy_through_app(host: &Host, body: serde_json::Value) -> (serde_json::Value, tempfile::TempDir) {
+async fn copy_through_app(
+    host: &Host,
+    body: serde_json::Value,
+) -> (serde_json::Value, tempfile::TempDir) {
     let root = tempfile::tempdir().unwrap();
     let web = root.path().join("web");
     fs::create_dir(&web).unwrap();
-    fs::write(web.join("index.html"), "<!doctype html><title>Copy app</title>").unwrap();
+    fs::write(
+        web.join("index.html"),
+        "<!doctype html><title>Copy app</title>",
+    )
+    .unwrap();
     let mut app = LoopbackServer::start(
         Arc::new(PackRegistry::default()),
         root.path().join("private"),
@@ -441,10 +448,16 @@ async fn copy_through_app(host: &Host, body: serde_json::Value) -> (serde_json::
             .json()
             .await
             .unwrap();
-        if matches!(status["copy"]["state"].as_str(), Some("complete" | "failed")) {
+        if matches!(
+            status["copy"]["state"].as_str(),
+            Some("complete" | "failed")
+        ) {
             break status["copy"].clone();
         }
-        assert!(std::time::Instant::now() < deadline, "copy did not finish: {status}");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "copy did not finish: {status}"
+        );
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     };
     app.shutdown().unwrap();
@@ -458,7 +471,8 @@ async fn native_copy_can_also_bring_the_hosts_prepared_article_search() {
         sync::SyncStore,
     };
     let host = Host::indexed();
-    let (copy, root) = copy_through_app(&host, serde_json::json!({"id":"visible","search":true})).await;
+    let (copy, root) =
+        copy_through_app(&host, serde_json::json!({"id":"visible","search":true})).await;
     assert_eq!(copy["state"], "complete", "{copy}");
     assert_eq!(copy["search"], "copied", "{copy}");
     let private = root.path().join("private");
@@ -466,8 +480,15 @@ async fn native_copy_can_also_bring_the_hosts_prepared_article_search() {
     let row = store.list().unwrap().remove(0);
     let archive = Arc::new(Zim::open(store.open_source(&row).unwrap()).unwrap());
     let source = IndexSource::registered(PackId::new(row.local_id()).unwrap(), archive).unwrap();
-    let ready = IndexJobs::open(&private).unwrap().safe_ready(&source).unwrap();
-    assert!(!ready.expect("copied search index is ready").search("English", 5).unwrap().is_empty());
+    let ready = IndexJobs::open(&private)
+        .unwrap()
+        .safe_ready(&source)
+        .unwrap();
+    assert!(!ready
+        .expect("copied search index is ready")
+        .search("English", 5)
+        .unwrap()
+        .is_empty());
 
     let (book_only, root) = copy_through_app(&host, serde_json::json!({"id":"visible"})).await;
     assert_eq!(book_only["state"], "complete");
@@ -476,17 +497,29 @@ async fn native_copy_can_also_bring_the_hosts_prepared_article_search() {
     let row = store.list().unwrap().remove(0);
     let archive = Arc::new(Zim::open(store.open_source(&row).unwrap()).unwrap());
     let source = IndexSource::registered(PackId::new(row.local_id()).unwrap(), archive).unwrap();
-    assert!(IndexJobs::open(&root.path().join("private")).unwrap().safe_ready(&source).unwrap().is_none());
+    assert!(IndexJobs::open(&root.path().join("private"))
+        .unwrap()
+        .safe_ready(&source)
+        .unwrap()
+        .is_none());
 }
 
 #[tokio::test]
 async fn a_host_without_prepared_search_still_delivers_the_book() {
     use tonalli_core::sync::SyncStore;
     let host = Host::new();
-    let (copy, root) = copy_through_app(&host, serde_json::json!({"id":"visible","search":true})).await;
+    let (copy, root) =
+        copy_through_app(&host, serde_json::json!({"id":"visible","search":true})).await;
     assert_eq!(copy["state"], "complete", "{copy}");
     assert_eq!(copy["search"], "unavailable", "{copy}");
-    assert_eq!(SyncStore::open(&root.path().join("private")).unwrap().list().unwrap().len(), 1);
+    assert_eq!(
+        SyncStore::open(&root.path().join("private"))
+            .unwrap()
+            .list()
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[tokio::test]

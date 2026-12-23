@@ -88,7 +88,7 @@ def write_inventory(manifest, archive_hash):
              f"archive_bytes = {ARCHIVE.stat().st_size}", f"archive_sha256 = {quote(archive_hash)}",
              f"manifest_sha256 = {quote(digest((DEST / 'manifest.json').read_bytes()))}",
              'provenance = "Locally generated deterministic TAR; no publisher SHA-256 claimed. Pinned Git tree blob hashes verified for selected source files and symlink text, then resolved font bytes materialized as regular files. Empty unused BMP files are retained. Git-tree bytes include symlink text; component bytes include materialized targets, generated styles, attribution and notices. Fresh extraction verified before publication."',
-             "", "[npm]", 'maplibre_gl = "4.7.1"', 'pmtiles = "4.4.0"', 'protomaps_basemaps = "5.7.0"']
+             "", "[npm]", 'maplibre_gl = "5.24.1"', 'pmtiles = "4.4.0"', 'protomaps_basemaps = "5.7.0"']
     for record in manifest["files"]:
         lines.extend(["", "[[files]]"])
         lines.extend(f"{key} = {value if isinstance(value, int) else quote(value)}" for key, value in record.items())
@@ -161,7 +161,7 @@ def main():
         for path, url in notices.items():
             install(path, fetch(url), url)
         install("notices/maplibre-LICENSE.txt", (ROOT / "web-stub/node_modules/maplibre-gl/LICENSE.txt").read_bytes(),
-                "https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-4.7.1.tgz")
+                "https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-5.24.1.tgz")
         subprocess.run(["node", str(ROOT / "web-stub/scripts/generate-map-style.mjs"), str(stage)], check=True)
         for path in ["style.json", "style-es.json"]:
             install(path, (stage / path).read_bytes(), "generated: @protomaps/basemaps@5.7.0; web-stub/scripts/generate-map-style.mjs")

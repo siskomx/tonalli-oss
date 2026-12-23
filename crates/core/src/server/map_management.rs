@@ -75,6 +75,7 @@ impl Manager {
         Ok(())
     }
 }
+#[allow(clippy::result_large_err)] // An HTTP response, built only on the refusal path.
 fn manager(state: &ServerState) -> Result<Arc<Manager>, Response> {
     state
         .maps

@@ -88,7 +88,10 @@ fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, PackError> {
         .send()
         .map_err(|error| PackError::Http(error.to_string()))?;
     if !response.status().is_success() {
-        return Err(PackError::Http(format!("update source answered {}", response.status())));
+        return Err(PackError::Http(format!(
+            "update source answered {}",
+            response.status()
+        )));
     }
     let mut bytes = Vec::new();
     response
@@ -96,7 +99,9 @@ fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, PackError> {
         .read_to_end(&mut bytes)
         .map_err(|error| PackError::Http(error.to_string()))?;
     if bytes.len() > limit {
-        return Err(PackError::Mismatch("update file exceeds its size bound".into()));
+        return Err(PackError::Mismatch(
+            "update file exceeds its size bound".into(),
+        ));
     }
     Ok(bytes)
 }
@@ -132,7 +137,11 @@ fn status(state: &ServerState) -> Result<Value, PackError> {
         })),
         _ => None,
     };
-    let inner = state.update.inner.lock().map_err(|_| PackError::Corrupt("update lock".into()))?;
+    let inner = state
+        .update
+        .inner
+        .lock()
+        .map_err(|_| PackError::Corrupt("update lock".into()))?;
     let (check, error) = match &inner.checked {
         Checked::Never => ("never", None),
         Checked::UpToDate => ("up_to_date", None),
@@ -141,7 +150,9 @@ fn status(state: &ServerState) -> Result<Value, PackError> {
     };
     let download = match &inner.download {
         Download::Idle => json!({"state":"idle","downloaded":0,"total":0,"error":null}),
-        Download::Running { downloaded, total, .. } => {
+        Download::Running {
+            downloaded, total, ..
+        } => {
             json!({"state":"running","downloaded":downloaded,"total":total,"error":null})
         }
         Download::Done => json!({"state":"done","downloaded":0,"total":0,"error":null}),
@@ -243,7 +254,10 @@ fn run_download(state: &Arc<ServerState>, spec: DownloadSpec, cancel: Arc<Atomic
             },
             |progress| {
                 if let Ok(mut inner) = progress_state.update.inner.lock() {
-                    if let Download::Running { downloaded, total, .. } = &mut inner.download {
+                    if let Download::Running {
+                        downloaded, total, ..
+                    } = &mut inner.download
+                    {
                         *downloaded = progress.downloaded_bytes;
                         *total = progress.total_bytes;
                     }

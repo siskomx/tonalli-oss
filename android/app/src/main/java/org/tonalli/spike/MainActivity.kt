@@ -32,12 +32,16 @@ class MainActivity : Activity() {
     private lateinit var run: Button
     private lateinit var runIndex: Button
 
+    /** Developer probes exist only in debuggable builds; this activity is exported. */
+    private fun diagnostics(intent: Intent) = intent.action == "org.tonalli.spike.DIAGNOSTICS" &&
+        applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (AiProbeInputs.route(this, intent)) return
         if (ProbeInputRouting.route(this, intent)) return
         if (BenchmarkRouting.route(this, intent) || WebBenchmarkRouting.route(this, intent)) { finish(); return }
-        if (intent.action != "org.tonalli.spike.DIAGNOSTICS") {
+        if (!diagnostics(intent)) {
             startActivity(Intent(this, WebProbeActivity::class.java).setAction(WebProbeActivity.OPEN_READER))
             finish()
             return
@@ -155,7 +159,7 @@ class MainActivity : Activity() {
         if (AiProbeInputs.route(this, intent)) return
         if (ProbeInputRouting.route(this, intent)) return
         if (BenchmarkRouting.route(this, intent) || WebBenchmarkRouting.route(this, intent)) finish()
-        else if (intent.action != "org.tonalli.spike.DIAGNOSTICS") {
+        else if (!diagnostics(intent)) {
             startActivity(Intent(this, WebProbeActivity::class.java).setAction(WebProbeActivity.OPEN_READER))
             finish()
         }

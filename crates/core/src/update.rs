@@ -57,14 +57,14 @@ pub struct Version {
 
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.core.cmp(&other.core).then_with(|| {
-            match (self.pre.is_empty(), other.pre.is_empty()) {
+        self.core
+            .cmp(&other.core)
+            .then_with(|| match (self.pre.is_empty(), other.pre.is_empty()) {
                 (true, true) => Ordering::Equal,
                 (true, false) => Ordering::Greater,
                 (false, true) => Ordering::Less,
                 (false, false) => self.pre.cmp(&other.pre),
-            }
-        })
+            })
     }
 }
 
@@ -102,9 +102,7 @@ impl FromStr for Version {
                 .split('.')
                 .map(|part| {
                     if part.is_empty()
-                        || !part
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                        || !part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
                     {
                         return None;
                     }
@@ -142,7 +140,9 @@ fn github_folder(owner: &str, repository: &str, tag: &str) -> Result<String, Pac
     if !repository_part(owner) || !repository_part(repository) || !repository_part(tag) {
         return Err(refused("invalid repository name"));
     }
-    Ok(format!("https://github.com/{owner}/{repository}/releases/download/{tag}/"))
+    Ok(format!(
+        "https://github.com/{owner}/{repository}/releases/download/{tag}/"
+    ))
 }
 
 /// Turns what a person typed (`owner/repo`, a GitHub page, or an https folder) into the folder that
@@ -182,7 +182,9 @@ pub fn normalize_source(input: &str) -> Result<String, PackError> {
         .unwrap_or_default();
     if matches!(domain.as_str(), "github.com" | "www.github.com") {
         return match segments.as_slice() {
-            [owner, repository, "releases", "download", tag, ..] => github_folder(owner, repository, tag),
+            [owner, repository, "releases", "download", tag, ..] => {
+                github_folder(owner, repository, tag)
+            }
             [owner, repository, ..] => github_folder(owner, repository, FEED_TAG),
             _ => Err(invalid()),
         };
@@ -314,9 +316,10 @@ impl Manifest {
 
     pub fn version(&self) -> Version {
         // Checked in `validate`, the only way to obtain a Manifest.
-        self.version
-            .parse()
-            .unwrap_or_else(|_| Version { core: [0; 3], pre: Vec::new() })
+        self.version.parse().unwrap_or_else(|_| Version {
+            core: [0; 3],
+            pre: Vec::new(),
+        })
     }
 
     pub fn version_text(&self) -> &str {

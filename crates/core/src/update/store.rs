@@ -45,7 +45,9 @@ fn io(error: std::io::Error) -> PackError {
 
 impl Store {
     pub fn new(root: &Path) -> Self {
-        Self { root: root.to_path_buf() }
+        Self {
+            root: root.to_path_buf(),
+        }
     }
 
     /// A path below the pack root with no symlink or Windows junction at any existing step.
@@ -132,7 +134,11 @@ impl Store {
         if enabled && public_key.is_empty() {
             return Err(missing("trusted key"));
         }
-        let source = if source.is_empty() { String::new() } else { normalize_source(source)? };
+        let source = if source.is_empty() {
+            String::new()
+        } else {
+            normalize_source(source)?
+        };
         let public_key = if public_key.is_empty() {
             String::new()
         } else {
@@ -141,7 +147,11 @@ impl Store {
                 .map(|byte| format!("{byte:02x}"))
                 .collect()
         };
-        let settings = Settings { enabled, source, public_key };
+        let settings = Settings {
+            enabled,
+            source,
+            public_key,
+        };
         let bytes = serde_json::to_vec(&settings)
             .map_err(|_| PackError::Corrupt("update settings are not valid".into()))?;
         self.write(SETTINGS_FILE, &bytes)?;
@@ -167,8 +177,14 @@ impl Store {
         let (settings, key) = self
             .trusted()?
             .ok_or_else(|| PackError::Mismatch("updates are off".into()))?;
-        let payload = fetch(&format!("{}{MANIFEST_FILE}", settings.source), MAX_MANIFEST_FETCH)?;
-        let signature = fetch(&format!("{}{SIGNATURE_FILE}", settings.source), SIGNATURE_BYTES)?;
+        let payload = fetch(
+            &format!("{}{MANIFEST_FILE}", settings.source),
+            MAX_MANIFEST_FETCH,
+        )?;
+        let signature = fetch(
+            &format!("{}{SIGNATURE_FILE}", settings.source),
+            SIGNATURE_BYTES,
+        )?;
         let manifest = Manifest::verify(&payload, &signature, &key)?;
         if !manifest.is_newer_than(installed) {
             self.forget_offer();
@@ -212,7 +228,11 @@ impl Store {
             "android-arm64" => "apk",
             "windows-x64" => "zip",
             "ios-arm64" => "ipa",
-            _ => return Err(PackError::Mismatch("this platform has no update package".into())),
+            _ => {
+                return Err(PackError::Mismatch(
+                    "this platform has no update package".into(),
+                ))
+            }
         };
         Ok(format!(
             "packs/updates/{platform}-{}.{extension}",
@@ -227,7 +247,8 @@ impl Store {
             return Ok(false);
         };
         let path = self.owned(&Self::staged_name(&manifest, platform)?)?;
-        Ok(fs::metadata(path).is_ok_and(|metadata| metadata.is_file() && metadata.len() == asset.bytes))
+        Ok(fs::metadata(path)
+            .is_ok_and(|metadata| metadata.is_file() && metadata.len() == asset.bytes))
     }
 
     /// The staged package, only if it matches the signed size and hash exactly.
@@ -243,9 +264,15 @@ impl Store {
             Err(error) => return Err(io(error)),
         };
         if length != asset.bytes {
-            return Err(PackError::Mismatch("staged update has the wrong size".into()));
+            return Err(PackError::Mismatch(
+                "staged update has the wrong size".into(),
+            ));
         }
         verify_sha256(&path, &asset.sha256)?;
-        Ok(Some(Ready { path, version: manifest.version_text().to_owned(), asset }))
+        Ok(Some(Ready {
+            path,
+            version: manifest.version_text().to_owned(),
+            asset,
+        }))
     }
 }

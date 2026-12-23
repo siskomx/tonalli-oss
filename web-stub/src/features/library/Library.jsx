@@ -103,7 +103,7 @@ export default function Library() {
     {error ? <p role="alert">{t('library.failed')}</p> : empty ? !canGetContent&&<div className="my-5 space-y-4 rounded-lg border border-border-default bg-surface-primary p-5">
       <p role="status">{t('library.empty')}</p><p>{t('library.openContent')}</p>
       {canGetContent && <Link className="chat-control inline-flex" to="/content" onClick={event => beginNavigation('/content', event)}>{t('nav.content')}</Link>}
-    </div> : <>
+    </div> : <div className="space-y-4">
       {packs.data && <Select name="installed-content" label={t('library.installed')} value={pack || ''} onChange={choose}
         options={packs.data.map(item => ({ value: item.id, label: item.title }))} />}
       {remoteLibrary && canConnectRemote && <RemoteCopy pack={pack} packs={packs.data || []} />}
@@ -120,8 +120,9 @@ export default function Library() {
       <p className="my-3" data-testid="library-total">{first.data
         ? t('library.range', { start: number(count ? browseWindow.start + 1 : 0), end: number(browseWindow.start + count), total: number(first.data.total) }) : t('app.loading')}</p>
       <div className="my-3 flex flex-wrap items-end gap-3">
+        {(browseWindow.previous !== null || browseWindow.next !== null) && <>
         <button className="chat-control" disabled={browseWindow.previous === null} onClick={() => browse(browseWindow.previous)}>{t('library.previous')}</button>
-        <button className="chat-control" disabled={browseWindow.next === null} onClick={() => browse(browseWindow.next)}>{t('library.next')}</button>
+        <button className="chat-control" disabled={browseWindow.next === null} onClick={() => browse(browseWindow.next)}>{t('library.next')}</button></>}
         <details><summary>{t('settings.advanced')}</summary><form onSubmit={go} className="flex items-end gap-2"><Input name="title-number" label={t('library.titleNumber')} type="number" min="1" max={metadata?.total || 1}
           value={jump} onChange={event => setJump(event.target.value)} /><button className="chat-control" type="submit" disabled={!count}>{t('library.go')}</button></form></details>
       </div>
@@ -140,6 +141,6 @@ export default function Library() {
         </div>
       </div>
       </>}
-    </>}
+    </div>}
   </section>;
 }

@@ -52,15 +52,22 @@ fn staged(root: &std::path::Path) -> Option<std::path::PathBuf> {
 #[test]
 fn nothing_is_ready_without_a_trusted_offer() {
     let root = tempfile::tempdir().unwrap();
-    assert!(update_ready(root.path().to_str().unwrap().into()).unwrap().is_none());
+    assert!(update_ready(root.path().to_str().unwrap().into())
+        .unwrap()
+        .is_none());
 }
 
 #[test]
 fn only_a_fully_verified_package_is_handed_to_the_installer() {
     let root = tempfile::tempdir().unwrap();
-    let Some(path) = staged(root.path()) else { return };
+    let Some(path) = staged(root.path()) else {
+        return;
+    };
     let data = || root.path().to_str().unwrap().to_owned();
-    assert!(update_ready(data()).unwrap().is_none(), "nothing downloaded yet");
+    assert!(
+        update_ready(data()).unwrap().is_none(),
+        "nothing downloaded yet"
+    );
 
     std::fs::write(&path, b"tampered, and a different length").unwrap();
     assert!(update_ready(data()).is_err());
