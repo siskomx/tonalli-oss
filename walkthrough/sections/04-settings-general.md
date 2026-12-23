@@ -9,7 +9,8 @@ Settings is split into four tabs: **General**, **Sharing and devices**, **AI and
 
 **General** holds:
 
-1. **Language.** Tonalli follows the device language (English or Spanish). It also states that your
+1. **Language.** Choose English, Español, or **Same as this device**. System windows and notifications
+   keep using the device language. The card also states that your
    library and encrypted notes stay on this device and sharing is off unless you turn it on.
 2. **Offline content:** shortcuts to Get content and Maps.
 3. **Notes and recovery:** a shortcut to Notes, where recovery keys and passphrase changes live.

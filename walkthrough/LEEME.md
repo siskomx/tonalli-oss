@@ -5,7 +5,7 @@ enciclopedias, mapas, notas cifradas y, de forma opcional, una IA que funciona e
 Hay versiones para Android, Windows y iPhone, con las mismas pantallas.
 
 La app sigue el idioma del dispositivo. Si tu teléfono o tu PC está en español, Tonalli aparece en
-español. La [guía completa](README.md) está en inglés, con capturas de pantalla de cada sección; los
+español. También puedes elegir el idioma en **Ajustes > General**. La [guía completa](README.md) está en inglés, con capturas de pantalla de cada sección; los
 nombres de los botones que se citan abajo son los que ves en la app en español.
 
 ## Primeros pasos

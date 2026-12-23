@@ -9,7 +9,7 @@ import { formatBytes } from './format.js';
 export default function StorageProjectionBar({ budget, t, language }) {
   const projection = projectionFor(budget), size = value => formatBytes(value, language);
   return <div className="rounded-lg border border-border-default bg-surface-secondary p-4">
-    <h3 className="mb-3 flex items-center gap-2 font-semibold text-desert-green"><IconServer size={20} aria-hidden="true" />{t('content.storage')}</h3>
+    <h2 className="mb-3 flex items-center gap-2 font-semibold text-desert-green"><IconServer size={20} aria-hidden="true" />{t('content.storage')}</h2>
     <dl className="grid grid-cols-2 gap-2 text-sm">
       <dt>{t('content.available')}</dt><dd>{size(budget.availableBytes)}</dd>
       <dt>{t('content.remainingDownload')}</dt><dd>{size(budget.downloadBytes)}</dd>

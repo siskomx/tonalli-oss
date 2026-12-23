@@ -37,14 +37,14 @@ function RoomSession({view,restart}){
   useEffect(()=>{if(scroll.current&&bottom.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[data?.latest]);
   async function perform(action){const ticket=generation.current;setBusy(true);setError('');const sent=draft;try{await request(action,action==='send'?sent:'');if(alive.current&&generation.current===ticket&&action==='send')setDraft(value=>value===sent?'':value);}catch(failure){if(generation.current===ticket)failed(failure);}finally{if(alive.current&&generation.current===ticket){setBusy(false);if(action==='leave')restart();}}}
   const count=Array.from(draft).length;
-  return <section className="space-y-5" data-testid="room-page"><h2>{t('nav.room')}</h2><p>{t('room.help')}</p>
+  return <section className="space-y-5" data-testid="room-page"><p>{t('room.help')}</p>
     {error&&<p role="alert">{t(`room.error.${error}`)}</p>}
     {!data&&!error&&<p role="status">{t('app.loading')}</p>}
     {data&&!data.active&&<div className="app-card space-y-3"><p>{t(privateDevice?'room.off':'room.disconnected')}</p>{privateDevice?<Link className="secondary-button" to="/settings?tab=sharing" onClick={event=>beginNavigation('/settings?tab=sharing',event)}>{t('room.settings')}</Link>:<a className="secondary-button" href="/pair">{t('room.pair')}</a>}</div>}
     {data?.active&&!data.joined&&<button className="chat-control" disabled={busy} onClick={()=>void perform('join')}>{t('room.join')}</button>}
     {data?.joined&&<>
       <div className="flex flex-wrap gap-3 items-center"><p role="status">{t('room.joined')}</p><button className="secondary-button" disabled={busy} onClick={()=>void perform('leave')}>{t('room.leave')}</button></div>
-      <section className="app-card"><h3>{t('room.members')}</h3><ul className="flex flex-wrap gap-3">{data.members.map(member=><li key={member.id}><bdi>{member.label}</bdi>{member.is_host&&<strong> · {t('room.host')}</strong>}</li>)}</ul></section>
+      <section className="app-card"><h2>{t('room.members')}</h2><ul className="flex flex-wrap gap-3">{data.members.map(member=><li key={member.id}><bdi>{member.label}</bdi>{member.is_host&&<strong> · {t('room.host')}</strong>}</li>)}</ul></section>
       <div ref={scroll} className="app-card space-y-3 h-[45dvh] min-h-64 overflow-y-auto" role="log" aria-label={t('room.messages')} aria-live="polite" onScroll={event=>{const element=event.currentTarget;bottom.current=element.scrollHeight-element.scrollTop-element.clientHeight<80;}} data-testid="room-messages">
         {!data.messages.length&&<p>{t('room.empty')}</p>}{data.messages.map(message=><article key={message.id} className={`flex flex-col ${message.sender.id===data.self_id?'items-end':'items-start'}`} data-testid="room-message"><p className="text-sm"><bdi>{message.sender.label}</bdi>{message.sender.is_host&&<strong> · {t('room.host')}</strong>}</p><ChatMessageBubble t={t} message={{role:message.sender.id===data.self_id?'user':'peer',content:message.text,timestamp:new Date(message.created_ms)}}/></article>)}
       </div>

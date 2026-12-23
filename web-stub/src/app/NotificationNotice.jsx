@@ -12,7 +12,7 @@ export async function notificationsEnabled(fetchState = fetch, signal) {
 }
 
 export function NotificationNoticeView({ t }) {
-  return <div className="app-card space-y-3" role="status"><h3>{t('notifications.title')}</h3><p>{t('notifications.help')}</p>
+  return <div className="app-card space-y-3" role="status"><h2>{t('notifications.title')}</h2><p>{t('notifications.help')}</p>
     <a className="chat-control inline-flex" href="/native/notifications">{t('notifications.enable')}</a></div>;
 }
 

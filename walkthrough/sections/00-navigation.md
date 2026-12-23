@@ -4,11 +4,15 @@
 
 - **Windows:** a permanent sidebar on the left lists every section.
 - **Android:** a menu button (three lines) at the top left opens the same list as a drawer. Scroll the
-  drawer to reach Chat, Local AI and Settings.
+  drawer to reach Chat and Settings.
 
-Sections, in order: Library, Get content, Maps, Notes, Files, Music, Movies & shows, Gallery,
-Books & comics, Cookbook, Workshop, Chat, Local AI, Settings. Local AI only appears in builds that
-include the on-device AI.
+The sections are grouped:
+
+- **Read and explore:** Library, Books & comics, Maps, Get content
+- **Media:** Music, Movies & shows, Gallery
+- **My things:** Files, Notes, Cookbook, Workshop, Local AI (only in builds that include the on-device AI)
+- **Connect:** Chat
+- **Settings**, at the end
 
 The tagline "Knowledge, wherever you are." sits at the bottom of the Android drawer.
 

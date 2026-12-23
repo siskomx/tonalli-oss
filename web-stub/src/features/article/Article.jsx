@@ -66,7 +66,7 @@ export default function Article() {
   }, [readiness]);
   return <section>
     <p id="trusted-sentinel" className="sr-only">{t('article.parent')}</p>
-    <h2 ref={title} id="article-title" className="text-lg font-semibold" />
+    <h1 ref={title} id="article-title" className="text-lg font-semibold" />
     {url&&!embedded&&<label className="inline-flex gap-3 items-center my-3">{t('article.textSize')}<select aria-label={t('article.textSize')} className="border rounded p-2" value={textSize} onChange={event=>{const value=Number(event.target.value);setTextSize(value);reader.current?.setTextSize(value);}}>{[100,115,130,150].map(value=><option key={value} value={value}>{value}%</option>)}</select></label>}
     {progressError&&<p role="alert">{t('reading.failed')}</p>}
     <p ref={status} id="article-status" role="status" className="my-3">{url ? t('article.loading') : t('article.choose')}</p>

@@ -210,6 +210,26 @@ impl Zim {
                 .collect();
         }
         let count = self.title_count()?;
+        let mut out: Vec<TitleHit> = Vec::new();
+        // The archive's own listing is case-sensitive, so also try the usual ways to
+        // capitalise a title. Exact matches come first. Prepared books use the folded table.
+        for prefix in title_spellings(prefix) {
+            let mut found = self.listed_titles(&prefix, limit, count)?;
+            found.retain(|row| !out.iter().any(|kept| kept.url == row.url));
+            out.append(&mut found);
+            if out.len() >= limit {
+                break;
+            }
+        }
+        out.truncate(limit);
+        Ok(out)
+    }
+    fn listed_titles(
+        &self,
+        prefix: &str,
+        limit: usize,
+        count: usize,
+    ) -> Result<Vec<TitleHit>, PackError> {
         let mut out = Vec::new();
         // Legacy listings are sorted by (namespace,title); v1 is the C article subset.
         for namespace in [b'A', b'C'] {
@@ -285,6 +305,29 @@ impl Zim {
             bytes,
         })
     }
+}
+fn title_spellings(prefix: &str) -> Vec<String> {
+    fn capital(word: &str) -> String {
+        let mut letters = word.chars();
+        letters.next().map_or_else(String::new, |first| {
+            first.to_uppercase().chain(letters).collect()
+        })
+    }
+    let lower = prefix.to_lowercase();
+    let words: Vec<_> = lower.split(' ').map(capital).collect();
+    let mut spellings = vec![prefix.to_owned()];
+    for spelling in [
+        capital(prefix),
+        capital(&lower),
+        words.join(" "),
+        lower,
+        prefix.to_uppercase(),
+    ] {
+        if !spellings.contains(&spelling) {
+            spellings.push(spelling);
+        }
+    }
+    spellings
 }
 fn entry_mime(entry: &zim_reader::DirectoryEntry) -> Result<String, PackError> {
     match &entry.mime_type {

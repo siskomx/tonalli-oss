@@ -4,12 +4,8 @@ import assert from 'node:assert/strict';
 export async function removeOwnedNearbyCopy(page, host, iterator) {
   await page.getByTestId('nav-content').click();
   const panel = page.getByTestId('nearby-copies'), row = panel.locator('[data-copy-id]').first();
-  await row.waitFor(); assert.equal(await row.getByRole('button', { name: 'Remove downloaded content', exact: true }).isDisabled(), true);
-  const admin = panel.getByTestId('admin-settings');
-  const secret = 'Test-only nearby management passphrase';
-  await admin.getByLabel('Admin password', { exact: true }).fill(secret);
-  await admin.getByLabel('Confirm password', { exact: true }).fill(secret);
-  await admin.getByRole('button', { name: 'Create Admin password', exact: true }).click();
+  await row.waitFor();
+  assert.equal(await panel.locator('input[type=password]').count(), 0, 'No Admin password step unless one was set');
   const deletions = []; const observe = request => { if (request.method() === 'DELETE') deletions.push(request.url()); };
   page.on('request', observe);
   try {

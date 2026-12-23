@@ -39,12 +39,12 @@ export default function Gallery(){
       .then(()=>cache.invalidateQueries({queryKey:['reading',csrf]})).catch(()=>{if(!closed)setHistoryError(true);});
     return()=>{closed=true;};
   },[selected?.id,csrf]);
-  return <section className="space-y-5" data-testid="gallery-page"><h2>{t('nav.gallery')}</h2><p>{t('gallery.help')}</p>
+  return <section className="space-y-5" data-testid="gallery-page"><h1>{t('nav.gallery')}</h1><p>{t('gallery.help')}</p>
     <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('gallery.import')}</Link>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('gallery.failed')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}
     {selected&&mediaCategory(selected.name)==='images'&&<section className="app-card space-y-3" data-testid="gallery-viewer">
-      <h3 className="break-words">{selected.name}</h3><ImageView key={`${selected.id}:${selected.version}`} file={selected} large onReady={()=>void route.markReady({feature:'gallery',selected:selected.id})}/>
+      <h2 className="break-words">{selected.name}</h2><ImageView key={`${selected.id}:${selected.version}`} file={selected} large onReady={()=>void route.markReady({feature:'gallery',selected:selected.id})}/>
       <div className="flex gap-3 flex-wrap">{index>0&&<Link className="secondary-button" {...link(images[index-1])}>{t('gallery.previous')}</Link>}{index+1<images.length&&<Link className="secondary-button" {...link(images[index+1])}>{t('gallery.next')}</Link>}
         <Link className="underline" to={`/file?${new URLSearchParams({file:selected.id})}`} onClick={event=>beginNavigation(`/file?${new URLSearchParams({file:selected.id})}`,event)}>{t('gallery.file')}</Link></div>
       {historyError&&<p role="alert">{t('reading.failed')}</p>}
@@ -54,7 +54,7 @@ export default function Gallery(){
     <label className="block">{t('files.browseFolder')}<select className="block rounded border p-2" value={folder} onChange={event=>{setFolder(event.target.value);setPage(0);}}><option value="">{t('files.allFolders')}</option>{[...new Set(all.map(file=>file.folder).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select></label>
     {!files.isPending&&!rows.length&&<p>{t('gallery.empty')}</p>}
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.slice(page*24,page*24+24).map(file=><li className="app-card" key={file.id}><Link {...link(file)}>
-      {mediaCategory(file.name)==='images'?<ImageView file={file}/>:<div className="aspect-video flex items-center justify-center bg-black/5"><IconMovie size={48} aria-hidden="true"/></div>}<h3 className="underline break-words mt-2">{file.name}</h3><p className="text-sm break-words">{file.folder}</p>
+      {mediaCategory(file.name)==='images'?<ImageView file={file}/>:<div className="aspect-video flex items-center justify-center bg-black/5"><IconMovie size={48} aria-hidden="true"/></div>}<h2 className="underline break-words mt-2">{file.name}</h2><p className="text-sm break-words">{file.folder}</p>
     </Link></li>)}</ul>
     {rows.length>24&&<div className="flex gap-3"><button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(page+1)*24>=rows.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}
   </section>;

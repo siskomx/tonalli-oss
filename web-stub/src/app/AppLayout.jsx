@@ -20,34 +20,33 @@ export default function AppLayout({ children, privateNotes, privateAi, libraryHr
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const items = [
-    ['library', libraryHref, IconBooks],
-    ...(canGetContent ? [['content', '/content', IconDownload]] : []),
-    ...(preferences?.show_maps !== false ? [['map', '/map', IconMap]] : []),
-    ...(privateNotes && preferences?.show_notes !== false ? [['notes', '/notes', IconNotebook]] : []),
-    ...(privateNotes ? [['files', '/files', IconFiles]] : []),
-    ...(privateNotes ? [['music', '/music', IconMusic]] : []),
-    ...(privateNotes ? [['videos', '/videos', IconMovie]] : []),
-    ...(privateNotes ? [['gallery', '/gallery', IconPhoto]] : []),
-    ...(privateNotes ? [['reader', '/reader', IconBook]] : []),
-    ...(privateNotes ? [['cookbook', '/cookbook', IconChefHat]] : []),
-    ...(privateNotes ? [['workshop', '/workshop', IconCube]] : []),
-    ...(canBrowseShared ? [['shared','/shared',IconFolderShare]] : []),
-    ...(canUseRoom ? [['room','/room',IconMessages]] : []),
-    ...(privateAi || canManageAi ? [['chat', '/chat', IconRobot]] : []),
-    ['settings', '/settings', IconSettings],
-  ];
+  const show = (visible, ...item) => visible ? [item] : [];
+  const groups = [
+    ['read', [['library', libraryHref, IconBooks], ...show(privateNotes, 'reader', '/reader', IconBook),
+      ...show(preferences?.show_maps !== false, 'map', '/map', IconMap), ...show(canGetContent, 'content', '/content', IconDownload)]],
+    ['media', [...show(privateNotes, 'music', '/music', IconMusic), ...show(privateNotes, 'videos', '/videos', IconMovie),
+      ...show(privateNotes, 'gallery', '/gallery', IconPhoto)]],
+    ['tools', [...show(privateNotes, 'files', '/files', IconFiles), ...show(privateNotes && preferences?.show_notes !== false, 'notes', '/notes', IconNotebook),
+      ...show(privateNotes, 'cookbook', '/cookbook', IconChefHat), ...show(privateNotes, 'workshop', '/workshop', IconCube),
+      ...show(privateAi || canManageAi, 'chat', '/chat', IconRobot)]],
+    ['connect', [...show(canUseRoom, 'room', '/room', IconMessages), ...show(canBrowseShared, 'shared', '/shared', IconFolderShare)]],
+    ['', [['settings', '/settings', IconSettings]]],
+  ].filter(([, items]) => items.length);
+  // A visitor's short menu needs no headings.
+  const grouped = groups.reduce((total, [, items]) => total + items.length, 0) > 7;
   const sidebar = () => <div className="sidebar-content">
     <Link to={libraryHref} className="app-brand" onClick={event => { beginNavigation(libraryHref, event); drawer.current?.close(); }}>
       <IconSun size={32} aria-hidden="true" /><span><AppName /></span>
     </Link>
-    <nav aria-label={t('app.navigation')}><ul className="space-y-1">{items.map(([name, href, Icon]) => {
-      const current = pathname === href.split('?')[0] || (name === 'library' && pathname === '/article');
-      return <li key={name}><Link data-testid={`nav-${name}`} to={href} aria-current={current ? 'page' : undefined}
-        className={`sidebar-item ${current ? 'sidebar-current' : ''}`}
-        onClick={event => { beginNavigation(href, event); drawer.current?.close(); }}>
-        <Icon size={24} aria-hidden="true" />{t(`nav.${name}`)}</Link></li>;
-    })}</ul></nav>
+    <nav aria-label={t('app.navigation')}>{groups.map(([group, items]) => <div key={group} className="sidebar-group">
+      {grouped && group && <p className="sidebar-heading" id={`nav-group-${group}`}>{t(`nav.group.${group}`)}</p>}
+      <ul aria-labelledby={grouped && group ? `nav-group-${group}` : undefined}>{items.map(([name, href, Icon]) => {
+        const current = pathname === href.split('?')[0] || (name === 'library' && pathname === '/article');
+        return <li key={name}><Link data-testid={`nav-${name}`} to={href} aria-current={current ? 'page' : undefined}
+          className={`sidebar-item ${current ? 'sidebar-current' : ''}`}
+          onClick={event => { beginNavigation(href, event); drawer.current?.close(); }}>
+          <Icon size={22} aria-hidden="true" />{t(`nav.${name}`)}</Link></li>;
+      })}</ul></div>)}</nav>
     <p className="sidebar-caption">{t('app.offline')}</p>
   </div>;
   return <div className="app-layout">

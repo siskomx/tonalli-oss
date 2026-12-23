@@ -11,7 +11,7 @@ function Offer({ t, data, run, pending }) {
   const copy = () => { void navigator.clipboard?.writeText(offer.page).then(() => setCopied(true), () => setCopied(false)); };
   const running = download.state === 'running';
   return <div className="space-y-3" role="status">
-    <h4>{t('update.available')} <strong>{offer.version}</strong></h4>
+    <h3>{t('update.available')} <strong>{offer.version}</strong></h3>
     {offer.notes && <p className="whitespace-pre-line">{offer.notes}</p>}
     {offer.mode === 'link' ? <>
       <p>{t('update.iphoneHelp')}</p>
@@ -60,12 +60,12 @@ export default function UpdateSettings() {
     if (data?.supported && data.enabled && data.check === 'never' && !automatic.current) { automatic.current = true; run('check'); }
   }, [data?.supported, data?.enabled, data?.check]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!data) return <div className="app-card"><h3>{t('update.title')}</h3><p role="status">{query.isError ? t('update.failed') : t('app.loading')}</p></div>;
-  if (!data.supported) return <div className="app-card space-y-3"><h3>{t('update.title')}</h3><p>{t('update.unsupported')}</p></div>;
+  if (!data) return <div className="app-card"><h2>{t('update.title')}</h2><p role="status">{query.isError ? t('update.failed') : t('app.loading')}</p></div>;
+  if (!data.supported) return <div className="app-card space-y-3"><h2>{t('update.title')}</h2><p>{t('update.unsupported')}</p></div>;
 
   const change = (field) => (event) => setDraft({ ...form, [field]: field === 'enabled' ? event.target.checked : event.target.value });
   const failedMessage = mutation.isError ? mutation.error.message : '';
-  return <div className="app-card space-y-4"><h3>{t('update.title')}</h3>
+  return <div className="app-card space-y-4"><h2>{t('update.title')}</h2>
     <p>{t('update.help')}</p><p>{t('update.privacy')}</p>
     <p>{t('update.current')} <strong>{data.current}</strong></p>
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); run('save'); }}>

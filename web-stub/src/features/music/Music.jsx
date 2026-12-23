@@ -26,9 +26,9 @@ export default function Music(){
     if(current===index)current=index+delta;else if(current===index+delta)current=index;changeQueue(next,current);}
   function remove(index){const queue=state.queue,next=queue.tracks.filter((_,i)=>i!==index);let current=queue.current;
     if(current>index)current--;else if(current===index)current=Math.min(index,next.length-1);changeQueue(next,Math.max(0,current??0));}
-  return <section className="space-y-5" data-testid="music-page"><h2>{t('nav.music')}</h2><p>{t('music.help')}</p>
+  return <section className="space-y-5" data-testid="music-page"><h1>{t('nav.music')}</h1><p>{t('music.help')}</p>
     {error&&<p role="alert">{t('music.failed')}</p>}{!state?<p role="status">{t('app.loading')}</p>:<>
-      <section className="app-card space-y-3"><h3>{t('music.tracks')}</h3>
+      <section className="app-card space-y-3"><h2>{t('music.tracks')}</h2>
         <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('music.import')}</Link>
         <Input name="music-search" label={t('unified.search')} type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
         {!tracks.length&&<p>{t('music.empty')}</p>}
@@ -37,14 +37,14 @@ export default function Music(){
           <button className="secondary-button" disabled={busy} onClick={()=>changeQueue([...state.queue.tracks,file.id],state.queue.current??0)}>{t('music.addQueue')}</button></li>)}</ul>
         {tracks.length>100&&<div className="flex gap-2"><button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(page+1)*100>=tracks.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}
       </section>
-      <section className="app-card space-y-3"><h3>{t('music.queue')}</h3>{!state.queue.tracks.length&&<p>{t('music.queueEmpty')}</p>}
+      <section className="app-card space-y-3"><h2>{t('music.queue')}</h2>{!state.queue.tracks.length&&<p>{t('music.queueEmpty')}</p>}
         <ol className="space-y-2">{state.queue.tracks.map((id,index)=><li key={`${index}:${id}`} className="flex flex-wrap gap-2 items-center" aria-current={index===state.queue.current?'true':undefined}>
           <button className="secondary-button" disabled={busy} onClick={()=>changeQueue(state.queue.tracks,index)}>{index===state.queue.current?'▶ ':''}{name(id)}</button>
           <button className="secondary-button" aria-label={`${t('music.up')} ${name(id)}`} disabled={busy||index===0} onClick={()=>reorder(index,-1)}>↑</button>
           <button className="secondary-button" aria-label={`${t('music.down')} ${name(id)}`} disabled={busy||index===state.queue.tracks.length-1} onClick={()=>reorder(index,1)}>↓</button>
           <button className="secondary-button" disabled={busy} onClick={()=>remove(index)}>{t('music.remove')}</button></li>)}</ol>
       </section>
-      <section className="app-card space-y-3"><h3>{t('music.playlists')}</h3>
+      <section className="app-card space-y-3"><h2>{t('music.playlists')}</h2>
         <form onSubmit={event=>{event.preventDefault();void command('create_playlist',{name:label});}} className="flex flex-wrap gap-2 items-end">
           <Input name="playlist-name" label={t('music.name')} value={label} maxLength={240} onChange={event=>setLabel(event.target.value)}/><button className="primary-button" disabled={busy||!label.trim()}>{t('music.create')}</button></form>
         <label className="block">{t('music.choose')}<select className="block max-w-full" value={selected} onChange={event=>setSelected(event.target.value)}><option value="">{t('music.choose')}</option>{state.playlists.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
@@ -64,7 +64,7 @@ export default function Music(){
       </section>
     </>}
     <dialog ref={confirmation} className="app-card max-w-lg" onCancel={()=>setRemoving(null)} aria-labelledby="playlist-delete-heading">
-      <h3 id="playlist-delete-heading">{t('music.delete')}</h3><p className="break-words my-4">{removing?.name}</p><p>{t('music.deleteConfirm')}</p>
+      <h2 id="playlist-delete-heading">{t('music.delete')}</h2><p className="break-words my-4">{removing?.name}</p><p>{t('music.deleteConfirm')}</p>
       {error&&<p role="alert">{t('music.failed')}</p>}
       <div className="flex flex-wrap gap-3 my-4"><button className="secondary-button" disabled={busy} onClick={()=>setRemoving(null)}>{t('files.cancel')}</button>
         <button className="primary-button" disabled={busy||!removing} onClick={()=>void command('delete_playlist',{id:removing.id,confirmed:true}).then(result=>{if(result)setRemoving(null);})}>{t('music.delete')}</button></div>

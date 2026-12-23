@@ -142,7 +142,7 @@ export default function Chat() {
     }
   }
   return <section className="chat-ui flex flex-col gap-3" aria-label={t('nav.chat')}>
-    <h2 className="text-xl font-semibold">{t('nav.chat')}</h2>
+    <h1 className="text-xl font-semibold">{t('nav.chat')}</h1>
     <button type="button" className="secondary-button self-start" disabled={disabled || !messages.length}
       onClick={() => { if (owned.current || history.isBusy()) return; history.reset(); setMessages([]); setError(null); setNotice(null); }}>{t('chat.newConversation')}</button>
     {canManageAi && <ConversationHistory history={history} busy={disabled} t={t}

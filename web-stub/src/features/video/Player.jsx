@@ -70,7 +70,7 @@ export default function Player({file,poster,onReady,sharedSource}){
     return()=>{for(const action of Object.keys(actions)){try{navigator.mediaSession.setActionHandler(action,null);}catch{}}};
   },[music.videoActive,file.name]);
   return <section className="app-card space-y-3" data-testid="video-player">
-    <h3 className="break-words">{file.name}</h3><div ref={host}/>
+    <h2 className="break-words">{file.name}</h2><div ref={host}/>
     {loading&&<p role="status">{t('app.loading')}</p>}
     {failed&&<p role="alert">{t(failed==='unsupported'?'video.unsupported':'video.failed')}</p>}
     {saveFailed&&<p role="alert">{t('video.saveFailed')}</p>}

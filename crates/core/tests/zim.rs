@@ -32,6 +32,20 @@ fn suggest_finds_known_title_by_prefix() {
         .any(|h| h.title == "Trefoil knot"));
 }
 #[test]
+fn suggest_without_a_prepared_index_accepts_other_capitalisation() {
+    let zim = Zim::open(fixture(false)).unwrap();
+    for query in ["trefoil", "TREFOIL KNOT", "trefoil Knot", "Trefoil"] {
+        let hits = zim.suggest(query, 10).unwrap();
+        let found = hits.iter().filter(|hit| hit.title == "Trefoil knot");
+        assert_eq!(found.count(), 1, "{query}");
+    }
+    let zim = Zim::open(fixture(true)).unwrap();
+    let hits = zim.suggest("energía renovable", 10).unwrap();
+    assert!(hits.iter().any(|hit| hit.title == "Energía renovable"));
+    assert!(zim.suggest("a", 3).unwrap().len() <= 3);
+}
+
+#[test]
 fn suggest_empty_query_returns_empty() {
     let zim = Zim::open(fixture(false)).unwrap();
     assert!(zim.suggest("", 10).unwrap().is_empty());

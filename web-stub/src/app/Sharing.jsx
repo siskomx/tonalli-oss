@@ -50,7 +50,7 @@ export default function Sharing() {
     return pack.kind === 'map' ? (country ? t(`map.country.${country}`) : t('map.mapFile')) : pack.title;
   };
   return <div className="app-card space-y-4" data-testid="sharing">
-    <h3>{t('sharing.title')}</h3><p>{t('sharing.help')}</p>
+    <h2>{t('sharing.title')}</h2><p>{t('sharing.help')}</p>
     {(error || status?.error) && <p role="alert">{t('sharing.error')}</p>}
     {!status && !error && <p role="status">{t('sharing.loading')}</p>}
     {status && <>
@@ -59,7 +59,7 @@ export default function Sharing() {
         <p>{t('sharing.connect')}</p>
         {status.hotspot && <HotspotJoin hotspot={status.hotspot} t={t} />}
         {iosShell() && <PersonalHotspot networks={status.networks} running url={status.url} t={t} />}
-        <h4>{t('sharing.sharedNow')}</h4><p>{t('sharing.removeHelp')}</p>
+        <h3>{t('sharing.sharedNow')}</h3><p>{t('sharing.removeHelp')}</p>
         {sharedNowPacks.length + sharedNowFiles.length === 0 ? <p>{t('sharing.nothingShared')}</p> : <ul className="space-y-3" data-testid="sharing-now">
           {sharedNowPacks.map(pack => <li key={pack.id} className="flex flex-wrap gap-3 items-center"><span className="break-words">{title(pack)}</span>
             <button type="button" className="secondary-button" disabled={disabled} aria-label={t('sharing.removeOne', { name: title(pack) })} onClick={() => perform('/hide', { packs: [pack.id] })}>{t('sharing.removeShort')}</button></li>)}
@@ -76,18 +76,18 @@ export default function Sharing() {
         <p>{t('sharing.trust')}</p>
         <details><summary>{t('sharing.certificate')}</summary><p className="my-3">{t('sharing.certificateHelp')}</p><code className="break-all">{status.certificate_sha256}</code></details>
         <button className="chat-control" disabled={disabled} onClick={() => perform('/stop')}>{t('sharing.stop')}</button>
-        <h4>{t('sharing.devices')}</h4>
+        <h3>{t('sharing.devices')}</h3>
         {status.devices.length === 0 ? <p>{t('sharing.noDevices')}</p> : <ul className="space-y-3">{status.devices.map(device => <li key={device.id} className="flex flex-wrap gap-3 items-center">
           <span>{device.label}</span><button className="secondary-button" disabled={disabled} onClick={() => perform(`/devices/${encodeURIComponent(device.id)}/disconnect`)}>{t('sharing.disconnect')}</button>
         </li>)}</ul>}
       </> : <>
         <p role="status" data-testid="sharing-summary">{t('sharing.summary',{shared,total,hidden})}</p>
         {hidden > 0 && <button type="button" className="secondary-button" disabled={disabled} onClick={() => { setHiddenPacks([]); setHiddenMedia([]); }}>{t('sharing.shareAll')}</button>}
-        <h4>{t('sharing.choose')}</h4>
+        <h3>{t('sharing.choose')}</h3>
         {packs.length === 0 ? <p>{t('sharing.empty')}</p> : <fieldset disabled={disabled} className="space-y-3"><legend className="sr-only">{t('sharing.choose')}</legend>
           {packs.map(pack => <label key={pack.id} className="flex gap-3 items-center"><input type="checkbox" checked={!hiddenPacks.includes(pack.id)} onChange={event => toggle(setHiddenPacks, pack.id, event.target.checked)} />{title(pack)}</label>)}
         </fieldset>}
-        <h4>{t('sharing.media')}</h4><p>{t('sharing.mediaHelp')}</p>
+        <h3>{t('sharing.media')}</h3><p>{t('sharing.mediaHelp')}</p>
         {!available.length?<p>{t('sharing.noFiles')}</p>:<>
         <Input name="sharing-media-search" label={t('unified.search')} type="search" value={query} maxLength={512} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
         <fieldset disabled={disabled} className="space-y-3"><legend className="sr-only">{t('sharing.media')}</legend>

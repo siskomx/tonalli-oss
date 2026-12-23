@@ -30,7 +30,7 @@ export default function UnifiedLibrary({packs=[]}){
   const categories=['all','books','maps','music','video','images','comics','recipes','workshop','files'];
   const link=(href)=>({to:href,onClick:event=>beginNavigation(href,event)});
   return <section className="app-card my-5 space-y-4" data-testid="unified-library">
-    <h3>{t('unified.heading')}</h3><p>{t('unified.help')}</p>
+    <h2>{t('unified.heading')}</h2><p>{t('unified.help')}</p>
     <Input name="global-search" label={t('unified.search')} type="search" value={query} maxLength={512} onChange={event=>setQuery(event.target.value)}/>
     <Select name="media-category" label={t('unified.category')} value={category} onChange={value=>{setCategory(value);setPage(0);}} options={categories.map(value=>({value,label:t(`unified.${value}`)}))}/>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}
@@ -41,7 +41,7 @@ export default function UnifiedLibrary({packs=[]}){
       {matched.slice(page*100,page*100+100).map(file=><li key={file.id}><Link className="underline break-words" {...link(mediaHref(file))}>{file.name}</Link><p className="text-sm break-words">{t(`unified.${mediaCategory(file.name)}`)}{file.folder?` · ${file.folder}`:''}</p></li>)}
     </ul>
     {matched.length>100&&<div className="flex gap-3"><button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(page+1)*100>=matched.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}
-    {term&&['all','books'].includes(category)&&<div aria-live="polite"><h4>{t('unified.articles')}</h4>
+    {term&&['all','books'].includes(category)&&<div aria-live="polite"><h3>{t('unified.articles')}</h3>
       {suggestions.some(result=>result.isFetching)?<p>{t('app.loading')}</p>:suggestions.map((result,index)=><ul key={packs[index].id}>{result.data?.hits.map(hit=>{
         const href=`/article?${new URLSearchParams({pack:packs[index].id,url:hit.url})}`;
         return <li key={hit.url}><Link className="underline" to={href} onClick={event=>{if(beginNavigation(href,event))setLastArticle({pack:packs[index].id,url:hit.url});}}>{hit.title}</Link> · {packs[index].title}</li>;

@@ -6,6 +6,9 @@ the same screens. Each page below covers one screen or task.
 Tonalli is free and works offline. After you download the content you want, you can read, search and
 use maps with no connection.
 
+Some screenshots were taken before the latest layout changes, so menus and labels can look slightly
+different. The text describes the current version.
+
 Spanish speakers: see the [quick guide in Spanish](LEEME.md).
 
 ## First steps

@@ -23,12 +23,12 @@ export default function TvSharing(){
   const valid=selected.filter(id=>available.some(file=>file.id===id)),matched=searchMedia(available,query);
   const act=(path,body={})=>change.mutate({path,body});
   return <section className="app-card space-y-4" data-testid="tv-sharing">
-    <h3>{t('tv.title')}</h3><p>{t('tv.help')}</p><p className="font-semibold" data-testid="tv-warning">{t('tv.warning')}</p>
+    <h2>{t('tv.title')}</h2><p>{t('tv.help')}</p><p className="font-semibold" data-testid="tv-warning">{t('tv.warning')}</p>
     {(data.isError||change.isError||status?.error)&&<p role="alert">{t('tv.error')}</p>}
     {!status&&!data.isError&&<p role="status">{t('app.loading')}</p>}
     {status&&<><p role="status">{t(busy?'tv.working':status.running?'tv.on':'tv.off')}</p>
       {status.running||status.busy?<>
-        <p>{t('tv.connect')}</p><h4>{t('sharing.chosenFiles')}</h4>
+        <p>{t('tv.connect')}</p><h3>{t('sharing.chosenFiles')}</h3>
         <ul>{data.data.selected_media.map(file=><li key={file.id} className="break-words">{file.name}</li>)}</ul><p>{t('tv.snapshotHelp')}</p>
         {status.url&&<details><summary>{t('tv.manual')}</summary><code className="break-all">{status.url}</code></details>}
         <button className="chat-control" disabled={change.isPending} onClick={()=>act('/stop')}>{t('tv.stop')}</button>

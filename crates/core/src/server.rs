@@ -799,6 +799,15 @@ fn router(state: Arc<ServerState>) -> Router {
             post(admin::login).layer(axum::extract::DefaultBodyLimit::max(8192)),
         )
         .route("/api/admin/lock", post(admin::lock))
+        .route("/api/admin/open", post(admin::open))
+        .route(
+            "/api/admin/remove",
+            post(admin::remove).layer(axum::extract::DefaultBodyLimit::max(8192)),
+        )
+        .route(
+            "/api/preferences/language",
+            axum::routing::put(admin::language).layer(axum::extract::DefaultBodyLimit::max(256)),
+        )
         .route(
             "/api/room",
             get(sharing::room_get)
@@ -828,6 +837,7 @@ fn router(state: Arc<ServerState>) -> Router {
             "/api/update/cancel",
             post(update::cancel).layer(axum::extract::DefaultBodyLimit::max(1024)),
         )
+        .route("/api/notes/status", get(notes::status))
         .route("/api/notes/create", post(notes::create))
         .route("/api/notes/unlock", post(notes::unlock))
         .route("/api/notes/lock", post(notes::lock))
