@@ -386,6 +386,11 @@ class WebProbeActivity : Activity() {
     }
 
     private fun showSettings() {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            // Diagnostics are developer probes; published builds go straight to search setup.
+            startActivityForResult(Intent(this, org.tonalli.spike.reader.ReaderIndexActivity::class.java), SETUP_INDEX)
+            return
+        }
         android.app.AlertDialog.Builder(this).setTitle(org.tonalli.spike.R.string.reader_advanced)
                     .setItems(arrayOf(getString(org.tonalli.spike.R.string.index_setup), getString(org.tonalli.spike.R.string.reader_diagnostics))) { _, which ->
                         if (which == 0) startActivityForResult(Intent(this, org.tonalli.spike.reader.ReaderIndexActivity::class.java), SETUP_INDEX)

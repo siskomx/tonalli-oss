@@ -64,13 +64,13 @@ if (-not $SkipAndroid) {
         Require-Success 'Android native core'
         Remove-Item Env:CFLAGS_aarch64_linux_android, Env:CXXFLAGS_aarch64_linux_android -ErrorAction SilentlyContinue
         $aiProperty = "-PenableAi=$(if ($Ai) { 'true' } else { 'false' })"
-        & ./android/gradle-local.ps1 --no-daemon --max-workers=2 assembleDebug $aiProperty -PenableMesh=true -PskipCoreBuild -PskipWebBuild
+        & ./android/gradle-local.ps1 --no-daemon --max-workers=2 assembleRelease $aiProperty -PenableMesh=true -PskipCoreBuild -PskipWebBuild
         Require-Success 'APK assembly'
     }
-    $verifyFlags = if ($Ai) { '-Ai -Mesh' } else { '-Mesh' }
+    $verifyFlags = if ($Ai) { '-Release -Ai -Mesh' } else { '-Release -Mesh' }
     & cmd.exe /c "powershell.exe -NoProfile -File android\verify-apk.ps1 $verifyFlags 2>&1"
     Require-Success 'APK structure/signature/UI checks'
-    Copy-Item android/app/build/outputs/apk/debug/app-debug.apk "$output/Tonalli-Android-arm64$suffix.apk"
+    Copy-Item android/app/build/outputs/apk/release/app-release.apk "$output/Tonalli-Android-arm64$suffix.apk"
 }
 
 if (-not $SkipWindows) {
@@ -119,7 +119,7 @@ if (-not $SkipWindows) {
 @"
 Tonalli preview, source $source
 Features: native offline library, maps, notes, media, nearby sharing, unified Chat (local room, Mesh radio, broker). $(if ($Ai) { 'Includes the optional on-device AI engine (off until you load a model; models download inside the app, nothing is bundled).' } else { 'Optional AI is not included.' })
-Android: ARM64, Android 14+. Install Tonalli-Android-arm64$suffix.apk. It uses the standard Android debug signer, so it updates an app installed from the same signer; never uninstall or clear data to install it.
+Android: ARM64, Android 14+. Install Tonalli-Android-arm64$suffix.apk. It updates an app installed from the same signer; never uninstall or clear data to install it.
 Windows: Windows 11 x64 with WebView2. Extract the whole ZIP and run Windows-x64/tonalli-desktop.exe; keep the web, licenses and country-extractor DLL beside it. No system install needed.
 These builds are tested on the developer's devices, not formally released or signed for stores.
 "@ | Set-Content "$output/README.txt" -Encoding utf8

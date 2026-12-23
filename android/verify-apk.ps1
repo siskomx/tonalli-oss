@@ -1,7 +1,8 @@
 [CmdletBinding()]
-param([string]$Apk, [switch]$Ai, [switch]$Mesh)
+param([string]$Apk, [switch]$Ai, [switch]$Mesh, [switch]$Release)
 $ErrorActionPreference = 'Stop'
-if ([string]::IsNullOrEmpty($Apk)) { $Apk = Join-Path $PSScriptRoot 'app/build/outputs/apk/debug/app-debug.apk' }
+$variant = if ($Release) { 'release' } else { 'debug' }
+if ([string]::IsNullOrEmpty($Apk)) { $Apk = Join-Path $PSScriptRoot "app/build/outputs/apk/$variant/app-$variant.apk" }
 $generatedRoot = if ($Ai) { "$PSScriptRoot/app/build/generated/ai" } else { "$PSScriptRoot/app/build/generated" }
 if ($Mesh) { $generatedRoot = if ($Ai) { "$PSScriptRoot/app/build/generated/ai-mesh" } else { "$PSScriptRoot/app/build/generated/mesh" } }
 if (-not (Test-Path -LiteralPath $Apk)) { throw "Build the APK first: $Apk" }
@@ -11,6 +12,9 @@ $aapt = Join-Path $sdk 'build-tools/35.0.0/aapt.exe'
 $badging = & $aapt dump badging $apkPath
 if ($LASTEXITCODE -ne 0) { throw 'aapt failed' }
 if (-not ($badging -match "package: name='org.tonalli.spike'")) { throw 'Unexpected package' }
+if ($Release -and ($badging -match '^application-debuggable')) { throw 'A published APK must not be debuggable' }
+$version = [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot/../Cargo.toml"), '(?ms)^\[workspace\.package\][^\[]*?^version = "([^"]+)"').Groups[1].Value
+if (-not $version -or -not ($badging -match ("versionName='" + [regex]::Escape($version) + "'"))) { throw "APK version differs from the workspace version $version" }
 if (-not ($badging -match "sdkVersion:'34'")) { throw 'Unexpected minimum SDK' }
 if (-not ($badging -match "targetSdkVersion:'34'")) { throw 'Unexpected target SDK' }
 $permissions = @($badging | Where-Object { $_ -match '^uses-permission:' })

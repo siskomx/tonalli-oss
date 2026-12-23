@@ -11,6 +11,24 @@ val aiEnabled = providers.gradleProperty("enableAi").map { it.toBooleanStrict() 
 val meshEnabled = providers.gradleProperty("enableMesh").map { it.toBooleanStrict() }.getOrElse(false)
 val coreGeneratedRoot = if (meshEnabled) { if (aiEnabled) "generated/ai-mesh" else "generated/mesh" } else if (aiEnabled) "generated/ai" else "generated"
 
+// The updater compares the workspace version, so Android's own version comes from the same place.
+val appVersion = Regex("(?m)^\\[workspace\\.package\\][^\\[]*?^version = \"([^\"]+)\"").find(rootProject.file("../Cargo.toml").readText())
+    ?.groupValues?.get(1) ?: error("Missing workspace version in Cargo.toml")
+// 0.1.0-preview.5 -> 100005 and 0.1.0 -> 100999, so every newer release has a higher code.
+val appVersionCode = (Regex("(\\d+)\\.(\\d+)\\.(\\d+)(?:-preview\\.(\\d+))?").matchEntire(appVersion)
+    ?: error("versionCode needs MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-preview.N, not $appVersion")).destructured
+    .let { (major, minor, patch, preview) ->
+        val parts = listOf(major, minor, patch, preview.ifEmpty { "999" }).map { it.toInt() }
+        check(parts[0] < 200 && parts[1] < 100 && parts[2] < 100 && (preview.isEmpty() || parts[3] in 1..998)) {
+            "Version does not fit versionCode: $appVersion"
+        }
+        parts[0] * 10_000_000 + parts[1] * 100_000 + parts[2] * 1_000 + parts[3]
+    }
+// Published builds are release (non-debuggable) builds. Until a release key is configured they keep the
+// signer of the installed previews: Android refuses an update from any other key, and uninstalling
+// would erase the user's notes. Configure with -PreleaseKeystore, or the TONALLI_KEYSTORE* variables.
+val releaseKeystore = providers.gradleProperty("releaseKeystore").orElse(providers.environmentVariable("TONALLI_KEYSTORE")).orNull
+
 android {
     namespace = "org.tonalli.spike"
     compileSdk = 34
@@ -21,8 +39,8 @@ android {
         // Temporary plan assumption until the actual phone Android version is reported.
         minSdk = 34
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1-m1-spike"
+        versionCode = appVersionCode
+        versionName = appVersion
         resValue("string", "app_name", "${branding["displayName"]}")
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -41,8 +59,19 @@ android {
         assets.srcDir(layout.buildDirectory.dir("generated/webAssets"))
         if (aiEnabled) assets.srcDir(layout.buildDirectory.dir("generated/rerankInputs"))
     }
+    if (releaseKeystore != null) signingConfigs.create("published") {
+        fun secret(name: String) = providers.environmentVariable(name).orNull ?: error("Set $name for the release keystore")
+        storeFile = file(releaseKeystore)
+        storePassword = secret("TONALLI_KEYSTORE_PASSWORD")
+        keyAlias = secret("TONALLI_KEY_ALIAS")
+        keyPassword = secret("TONALLI_KEY_PASSWORD")
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "published" else "debug")
+        }
     }
 }
 
