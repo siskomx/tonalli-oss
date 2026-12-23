@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Aedes } from 'aedes';
 import { WebSocketServer, createWebSocketStream } from 'ws';
-import { loadConfig, saveConfig, passwordHash, verifyPassword, identifier,localNetworks } from './config.mjs';
+import { loadConfig, saveConfig, passwordHash, verifyPassword, identifier,localNetworks,validate } from './config.mjs';
 import { openHistory } from './history.mjs';
+import { renewCertificate } from './certificate.mjs';
+import { rateLimiter,loginLimiter } from './limits.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const directory=path.resolve(process.argv[2] || 'data');
@@ -16,17 +18,23 @@ const history=await openHistory(directory,helper);
 const staticRoot=path.resolve(process.env.TONALLI_CHAT_UI || path.join(here,'../public'));
 const privateRoot=await realpath(directory),publicRoot=await realpath(staticRoot);
 if(privateRoot===publicRoot || privateRoot.startsWith(publicRoot+path.sep))throw Error('Private broker data must be outside the public UI');
+if(await renewCertificate(directory,config))console.log('The broker certificate was renewed; compare its new fingerprint below.');
 const certificate=await readFile(path.join(directory,'tls-cert.pem'));
-const sessions=new Map(), rates=new Map(), radioRoutes=new Map(), invites=new Map();
+const sessions=new Map(), radioRoutes=new Map(), invites=new Map();
 const csrf=()=>randomBytes(24).toString('hex');
 const broker=await Aedes.createBroker({queueLimit:16,maxInflightInbound:16,maxTopicLevels:6,drainTimeout:10000,connectTimeout:10000});
 const userById=id=>config.users.find(u=>u.id===id);
 const safeUser=u=>({id:u.id,name:u.name,role:u.role,read:u.read,send:u.send,bridge:u.bridge});
-function limited(key,maximum,period=60000) {
-  const now=Date.now();
-  if(rates.size>1024) for(const [k,r] of rates) if(r.until<=now) rates.delete(k);
-  let rate=rates.get(key); if(!rate || rate.until<=now){rate={count:0,until:now+period};rates.set(key,rate);}
-  return ++rate.count>maximum;
+const limited=rateLimiter(),loginLimited=loginLimiter(limited);
+const tooMany=()=>Object.assign(Error('Too many attempts. Wait a minute and try again.'),{status:429});
+// Unknown accounts cost the same work as wrong passwords, so timing does not reveal who exists.
+const unknownUser=await passwordHash(randomBytes(24).toString('hex'));
+// Any well-formed name is counted alike, whether or not it exists.
+const account=value=>identifier(value)?value:undefined;
+let verifying=0;
+async function checkPassword(user,password){
+  if(verifying>=8)throw tooMany();
+  verifying++;try{const valid=await verifyPassword(password,user?.passwordHash||unknownUser);return Boolean(user)&&valid;}finally{verifying--;}
 }
 const denied=()=>Object.assign(Error('Permission denied'),{status:403});
 const invalid=()=>Object.assign(Error('Invalid request'),{status:400});
@@ -55,9 +63,9 @@ function submit(user, room, value) {
 }
 broker.authenticate=async(client,username,password,callback)=>{
   try {
-    if(limited('mqtt-login',60) || broker.connectedClients>=128) return callback(null,false);
     const user=userById(String(username));
-    const valid=user && await verifyPassword(password?.toString('utf8'),user.passwordHash);
+    if(loginLimited('mqtt-login',client.req?.socket?.remoteAddress,account(String(username))) || broker.connectedClients>=128) return callback(null,false);
+    const valid=await checkPassword(user,password?.toString('utf8'));
     if(valid)client.tonalliUser=user.id;
     callback(null,Boolean(valid));
   } catch {callback(null,false);}
@@ -110,13 +118,15 @@ async function handler(req,res) {
     const session=sessionFor(req);
     if(url.pathname==='/api/session' && req.method==='GET')return json(res,200,{csrf:session?.csrf||'signed-out',chat_broker:true,chat_user:session?safeUser(session.user):null});
     if(url.pathname==='/api/chat/login' && req.method==='POST') {
-      if(req.headers.origin!==origin || limited('http-login',60))throw denied();
+      if(req.headers.origin!==origin)throw denied();
       const value=await body(req),user=userById(value.user);
-      if(!user || !await verifyPassword(value.password,user.passwordHash))throw denied();
+      if(loginLimited('http-login',req.socket.remoteAddress,account(value.user)))throw tooMany();
+      if(!await checkPassword(user,value.password))throw denied();
       return signedIn(res,user);
     }
     if(url.pathname==='/api/chat/join'&&req.method==='POST'){
-      if(req.headers.origin!==origin||limited('http-login',60))throw denied();
+      if(req.headers.origin!==origin)throw denied();
+      if(loginLimited('join',req.socket.remoteAddress))throw tooMany();
       if(session)throw Object.assign(Error('Sign out before joining another invitation'),{status:409});
       const value=await body(req),invite=invites.get(value.token),user=invite&&userById(invite.user);
       if(!/^[a-f0-9]{48}$/.test(value.token||'')||!invite||invite.expires<Date.now()||user?.role!=='participant')throw denied();
@@ -161,7 +171,7 @@ async function handler(req,res) {
           const change=changing.then(async()=>{
             const next=structuredClone(config);
             if(value.action==='network'&&config.mode==='local'&&localNetworks().some(n=>n.address===value.bind)){
-              if(!new X509Certificate(certificate).checkIP(value.bind))throw Object.assign(Error('The certificate does not cover this address'),{status:400});
+              // The next start renews the broker's own certificate to cover this address.
               next.bind=value.bind;
             } else if(value.action==='room' && identifier(value.id)) {
               const index=next.rooms.findIndex(r=>r.id===value.id),room={id:value.id,name:value.name};
@@ -173,6 +183,7 @@ async function handler(req,res) {
               const user={id:value.id,name:value.name,role:value.role,passwordHash:password,read:value.read,send:value.send,bridge:value.bridge};
               if(index<0)next.users.push(user);else next.users[index]=user;
             } else throw invalid();
+            try{validate(next);}catch(error){throw Object.assign(error,{status:400});}
             await saveConfig(directory,next);config=next;
             // A changed credential or grant revokes existing sessions and MQTT connections.
             for(const [token,s] of sessions)if(s.user===value.id && value.action==='user')sessions.delete(token);

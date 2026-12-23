@@ -7,7 +7,8 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "init": "node src/init.mjs",
-    "start": "node src/main.mjs"
+    "start": "node src/main.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "aedes": "1.2.0",

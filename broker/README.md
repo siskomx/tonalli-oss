@@ -32,7 +32,12 @@ Initialization prints a generated owner password once and the certificate
 SHA-256 fingerprint. Save the password securely; compare certificates before
 continuing browser warnings. Never install a system-wide certificate. Defaults
 bind only127.0.0.1:8443. LAN use requires an explicitly selected private bind
-address in config.json and a certificate valid for its name/address. No router
+address in config.json and a certificate valid for its name/address. The generated
+certificate lasts one year. Starting the broker renews it during its last 30 days, or
+when it does not cover the selected address, and prints the new fingerprint. The key
+is kept, so apps that saved the broker stay connected; browsers warn once more. The
+previous certificate stays in `tls-cert.previous.pem`. Your own certificate is never
+replaced. No router
 forwarding. The GUI manages rooms/accounts/read/send/bridge grants separately
 from ordinary participants. Stop with Ctrl+C. Restart never replays radio sends.
 

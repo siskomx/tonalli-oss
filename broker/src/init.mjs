@@ -1,8 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { randomBytes, X509Certificate } from 'node:crypto';
 import path from 'node:path';
-import selfsigned from 'selfsigned';
-import { privateDirectory, passwordHash, validate,localNetworks } from './config.mjs';
+import { privateDirectory, passwordHash, validate } from './config.mjs';
+import { createCertificate } from './certificate.mjs';
 const directory = path.resolve(process.argv[2] || 'data');
 await privateDirectory(directory);
 const password = randomBytes(24).toString('base64url');
@@ -11,10 +11,7 @@ const bind=bindArgument>=0?process.argv[bindArgument+1]:process.argv.includes('-
 const config = validate({version:1,mode:'local',bind,port:8443,rooms:[{id:'general',name:'General'}],users:[{
   id:'owner',name:'Owner',role:'admin',passwordHash:await passwordHash(password),read:['general'],send:['general'],bridge:[],
 }]});
-const pems = await selfsigned.generate([{name:'commonName',value:'localhost'}],{
-  keyType:'ec',curve:'P-256',algorithm:'sha256',days:365,
-  extensions:[{name:'subjectAltName',altNames:[{type:2,value:'localhost'},...localNetworks().map(n=>({type:7,ip:n.address}))]}],
-});
+const pems = await createCertificate();
 // Never overwrite an existing deployment's identity or history key.
 for (const [name,value] of Object.entries({'tls-key.pem':pems.private,'tls-cert.pem':pems.cert,'history.key':randomBytes(32).toString('hex')})) {
   await writeFile(path.join(directory,name),value,{flag:'wx',mode:0o600});
