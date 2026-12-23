@@ -86,7 +86,11 @@ if ($radios.Count -ne 1 -or $radios[0].Value -notmatch 'android:exported[^\n]*0x
     $radios[0].Value -notmatch 'android:foregroundServiceType[^\n]*0x10(?:\s|$)' -or
     $radios[0].Value -match 'android:process') { throw 'Expected private in-process connectedDevice radio service' }
 if ($manifestTree -notmatch 'android:usesPermissionFlags[^\n]*0x10000') { throw 'Nearby Wi-Fi must declare neverForLocation' }
-$networkTree = (& $aapt dump xmltree $apkPath res/xml/network_security_config.xml) -join "`n"
+# Release builds shorten resource file names, so ask the resource table where this file is.
+$resources = (& $aapt dump --values resources $apkPath) -join "`n"
+$networkFile = [regex]::Match($resources, 'resource 0x[0-9a-f]+ org\.tonalli\.spike:xml/network_security_config: t=0x03[^\n]*\n\s*\(string(?:8|16)\) "([^"]+)"')
+if (-not $networkFile.Success) { throw 'Missing network security resource' }
+$networkTree = (& $aapt dump xmltree $apkPath $networkFile.Groups[1].Value) -join "`n"
 if ($LASTEXITCODE -ne 0 -or [regex]::Matches($networkTree, 'E: domain \(').Count -ne 1 -or
     $networkTree -notmatch '(?m)^\s*C:\s*"127\.0\.0\.1"\s*$' -or $networkTree -notmatch 'includeSubdomains[^\n]*0x0' -or
     [regex]::Matches($networkTree, 'cleartextTrafficPermitted[^\n]*0xffffffff').Count -ne 1 -or
