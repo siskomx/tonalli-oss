@@ -3,7 +3,8 @@
 Tonalli is free software (GPL-3.0-or-later). Fixes and improvements are welcome through pull requests.
 
 - Keep changes small and focused; one topic per pull request.
-- Before you open one, run `cargo fmt --all`, `cargo clippy --workspace -- -D warnings` and
+- Before you open one, run `cargo fmt -p <crate>` for the crates you changed (not the vendored
+  `*-fork` ones), `cargo clippy --workspace -- -D warnings` and
   `cargo test --workspace`.
 - Do not commit private data: local paths, names, emails, keys or tokens. `ci/privacy.py` checks for
   this; see `ci/test_privacy.py` for the rules.
