@@ -88,3 +88,4 @@ a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visib
   .page-heading { gap: 16px; }
   .app-card { padding: 18px; }
 }
+.experimental { font-size: 14px; border-left: 3px solid currentColor; padding-left: 10px; }

@@ -52,6 +52,10 @@ impl SharedMedia {
         let mut files = Vec::with_capacity(ids.len());
         for id in ids {
             let file = store.get(id).map_err(media_error)?;
+            // A backup holds the (encrypted) Notes, so it never leaves through sharing.
+            if crate::backup::is_backup(store.source(id).map_err(media_error)?.as_ref()) {
+                continue;
+            }
             let extension = file
                 .name
                 .rsplit('.')

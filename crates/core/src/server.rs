@@ -4,6 +4,7 @@ mod admin;
 mod ai;
 mod assets;
 mod auth;
+mod backup;
 mod books;
 mod content;
 mod files;
@@ -703,6 +704,14 @@ fn router(state: Arc<ServerState>) -> Router {
             post(reading::bookmark).layer(axum::extract::DefaultBodyLimit::max(8192)),
         )
         .route("/api/files", get(files::listing))
+        .route(
+            "/api/backup",
+            post(backup::create).layer(axum::extract::DefaultBodyLimit::max(1024)),
+        )
+        .route(
+            "/api/backup/restore",
+            post(backup::restore).layer(axum::extract::DefaultBodyLimit::max(8192)),
+        )
         .route(
             "/api/music",
             get(music::listing)

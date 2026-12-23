@@ -166,7 +166,7 @@ export default function Notes() {
       {created !== true && <details key={String(created)} className="app-card" open={created === false || undefined}><summary>{t('notes.create')}</summary>
         <p className="my-3">{t('notes.setupHelp')}</p>
         <form onSubmit={create} autoComplete="off" className="space-y-3">
-          <label className="block">{t('notes.passphrase')}<input className={input} type="password" value={newPassphrase} maxLength={4096} disabled={busy} onChange={event => setNewPassphrase(event.target.value)} /></label>
+          <label className="block">{t('notes.passphrase')}<input className={input} type="password" value={newPassphrase} minLength={12} maxLength={4096} disabled={busy} onChange={event => setNewPassphrase(event.target.value)} /></label>
           <label className="block">{t('notes.confirmPassphrase')}<input className={input} type="password" value={confirmation} maxLength={4096} disabled={busy} onChange={event => setConfirmation(event.target.value)} /></label>
           <button className={button} data-testid="notes-create" disabled={busy || !newPassphrase || !confirmation}>{t('notes.create')}</button>
         </form>

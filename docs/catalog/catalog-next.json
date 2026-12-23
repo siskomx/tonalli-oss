@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "revision": 4,
+  "entries": [
+    {
+      "id": "wikipedia-es-climate-change",
+      "title": "Cambio climático (Wikipedia en español)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 61576021,
+      "sha256": "56a6ec0072e15206475b2c6ab79a389ecb7508079f1b9dae36c187c87631a4d3",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_es_climate-change_maxi_2026-10.zim"
+    },
+    {
+      "id": "wikibooks-es-all-nopic",
+      "title": "Wikilibros: libros y manuales de estudio (sin imágenes)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 93426378,
+      "sha256": "724a556e8a24827f717e092df02ad7a28355a12037e197744d7cadb2338994ba",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikibooks/wikibooks_es_all_nopic_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-es-mathematics-nopic",
+      "title": "Matemáticas (Wikipedia en español, sin imágenes)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 104892331,
+      "sha256": "2f47a05625b9f45ffa01591b449e2cb20760bb4838b7040f1dd1d5eb16831eb9",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_es_mathematics_nopic_2026-10.zim"
+    },
+    {
+      "id": "vikidia-es-all",
+      "title": "Vikidia: enciclopedia para niños",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-09",
+      "bytes": 133548765,
+      "sha256": "3aedb556f184d1f0a3dbfb537c3998bea871377325beb581d1fead16d718052c",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/vikidia/vikidia_es_all_maxi_2026-09.zim"
+    },
+    {
+      "id": "wikivoyage-es-all",
+      "title": "Wikiviajes: guías de viaje",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-12",
+      "bytes": 153238338,
+      "sha256": "ef6c0b7c2eb0d3b3ebf6274c9c7a56257f08988af6fea3e60369faaad441ac4a",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikivoyage/wikivoyage_es_all_maxi_2026-12.zim"
+    },
+    {
+      "id": "wikipedia-es-medicine",
+      "title": "Medicina (Wikipedia en español)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 468834575,
+      "sha256": "692e606f9173798e1193707e5de50f278fbeed415e187426b6522eab002835d7",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_es_medicine_maxi_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-es-top-nopic",
+      "title": "Wikipedia en español: lo más leído (sin imágenes)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 1209173292,
+      "sha256": "88a4cf19f77552b001c8daef26ec760bb70f65869d08808a0679500426274822",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_es_top_nopic_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-es-all-nopic",
+      "title": "Wikipedia en español completa (sin imágenes)",
+      "kind": "zim",
+      "language": "es",
+      "version": "2026-10",
+      "bytes": 13298215428,
+      "sha256": "5601ff9adc204f14e0abbd291287c7b98fc028f4d2d12e9b0181948df6f903c9",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_es_all_nopic_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-en-knots",
+      "title": "Knots by Wikipedia",
+      "kind": "zim",
+      "language": "en",
+      "version": "2026-10",
+      "bytes": 14093352,
+      "sha256": "29a3ffa52a725d0ef9dd5359d27b864ec8454c61430c0bfb15fd1929f4b73390",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_en_knots_maxi_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-en-medicine-nopic",
+      "title": "WikiMed Medical Encyclopedia",
+      "kind": "zim",
+      "language": "en",
+      "version": "2026-10",
+      "bytes": 1047708415,
+      "sha256": "718fadad40b3491be3fa8f95181a948e4d726f97a79a14e0ef1b90c6b2b03625",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_en_medicine_nopic_2026-10.zim"
+    },
+    {
+      "id": "wikipedia-en-simple-nopic",
+      "title": "Wikipedia in Simple English (no pictures)",
+      "kind": "zim",
+      "language": "en",
+      "version": "2026-09",
+      "bytes": 1094936257,
+      "sha256": "ee93790aa7907c41570b0861fa15c3645bbcf6da208fd2a426a62459231a66f4",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_en-simple_all_nopic_2026-09.zim"
+    },
+    {
+      "id": "wikipedia-en-all-nopic",
+      "title": "Wikipedia (English, no pictures)",
+      "kind": "zim",
+      "language": "en",
+      "version": "2026-06",
+      "bytes": 52690706555,
+      "sha256": "441a56d9e05b2d98f8ae9acb7986a513ed47904d73852c92dc6b7d50baa122e5",
+      "url": "https://ftp.nluug.nl/pub/kiwix/zim/wikipedia/wikipedia_en_all_nopic_2026-06.zim"
+    },
+    {
+      "id": "qwen3-0_6b-q4-0",
+      "title": "Qwen 3 (smallest, for older phones)",
+      "kind": "model",
+      "language": "en-es",
+      "version": "2026-11-16",
+      "bytes": 428970080,
+      "sha256": "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4",
+      "url": "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/afe8ad3577aa22500b3cd1c880f153b3b0e1cae8/Qwen3-0.6B-Q4_0.gguf"
+    },
+    {
+      "id": "qwen3-1_7b-q4-k-m",
+      "title": "Qwen 3 (smaller download)",
+      "kind": "model",
+      "language": "en-es",
+      "version": "2026-11-11",
+      "bytes": 1282439264,
+      "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+      "url": "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/daeb8e2d528a760970442092f6bf1e55c3b659eb/Qwen3-1.7B-Q4_K_M.gguf"
+    },
+    {
+      "id": "qwen3-4b-q4-k-m",
+      "title": "Qwen 3 (larger download)",
+      "kind": "model",
+      "language": "en-es",
+      "version": "2026-11-11",
+      "bytes": 2497280256,
+      "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+    }
+  ]
+}

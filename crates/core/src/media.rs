@@ -16,6 +16,7 @@ use std::{
 };
 
 pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024 * 1024;
+pub(crate) const MAX_FILES: usize = 10_000;
 pub const MAX_TEXT_BYTES: u64 = 65536;
 #[derive(Debug, thiserror::Error)]
 pub enum MediaError {
@@ -226,7 +227,7 @@ impl MediaStore {
             old.id.clone()
         } else {
             let count: i64 = db.query_row("SELECT count(*) FROM files", [], |r| r.get(0))?;
-            if count >= 10000 {
+            if count >= MAX_FILES as i64 {
                 return Err(MediaError::Invalid);
             }
             let mut random = [0; 16];
@@ -495,6 +496,9 @@ fn valid_name(name: &str) -> bool {
         && !(stem.len() == 4
             && (stem.starts_with("COM") || stem.starts_with("LPT"))
             && matches!(stem.as_bytes()[3], b'1'..=b'9'))
+}
+pub(crate) fn valid_destination(name: &str, folder: &str) -> bool {
+    valid_name(name) && valid_folder(folder)
 }
 fn valid_folder(folder: &str) -> bool {
     folder.is_empty()

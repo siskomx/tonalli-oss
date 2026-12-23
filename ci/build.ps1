@@ -40,11 +40,11 @@ if ($Platform -eq 'Android') {
     & ./android/build-core.ps1 -Mesh -Jobs 1
     Require-Success 'Android native core'
     Require-Memory
-    & ./android/gradle-local.ps1 --no-daemon --max-workers=1 assembleDebug -PenableMesh=true -PskipCoreBuild -PskipWebBuild
+    & ./android/gradle-local.ps1 --no-daemon --max-workers=1 assembleRelease -PenableMesh=true -PskipCoreBuild -PskipWebBuild
     Require-Success 'APK assembly'
-    & powershell.exe -NoProfile -File android/verify-apk.ps1 -Mesh
+    & powershell.exe -NoProfile -File android/verify-apk.ps1 -Release -Mesh
     Require-Success 'APK structure/signature/UI checks'
-    Copy-Item android/app/build/outputs/apk/debug/app-debug.apk "$output/Tonalli-Android-arm64-test.apk"
+    Copy-Item android/app/build/outputs/apk/release/app-release.apk "$output/Tonalli-Android-arm64-test.apk"
 } else {
     Require-Memory
     # Rust's path remapping does not reach bundled C sources (for example liblzma's __FILE__ strings);

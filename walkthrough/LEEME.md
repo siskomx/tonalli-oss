@@ -30,6 +30,13 @@ nombres de los botones que se citan abajo son los que ves en la app en español.
 - **Ajustes**: pestañas **General**, **Compartir y dispositivos**, **IA y actualizaciones** y
   **Avanzado**.
 
+## Copia de seguridad
+
+En **Archivos**, **Crear copia de seguridad** reúne tus notas y archivos en un solo ZIP. Las notas siguen cifradas
+dentro; los demás archivos no. Guárdalo fuera del dispositivo, por ejemplo en una memoria USB. Para restaurar, añade el
+ZIP con **Añadir archivos**, elige **Restaurar** junto a él y escribe tu contraseña de Notas o la clave de recuperación.
+Todo se añade y no se reemplaza nada. No incluye libros, mapas, chats, marcadores, listas de música ni ajustes.
+
 ## Compartir tu biblioteca
 
 En **Ajustes → Compartir y dispositivos** puedes compartir tu biblioteca con otros dispositivos de

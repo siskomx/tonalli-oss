@@ -5,6 +5,8 @@ import {nativeShell} from '../../app/AppLayout.jsx';
 import FileUploader from './FileUploader.jsx';
 import {formatBytes} from '../content/format.js';
 import {importFolder} from './folders.js';
+import Backup from './Backup.jsx';
+import {isBackupName} from './backup.js';
 import {useSearchParams} from 'react-router-dom';
 import {readingRequest} from '../library/reading-client.js';
 import {useQueryClient} from '@tanstack/react-query';
@@ -22,7 +24,7 @@ function FileControls({token,onLocked}) {
   const {csrf,t,language,beginNavigation}=useApp();const {markReady}=useRouteReadiness('files');
   const [rows,setRows]=useState([]),[files,setFiles]=useState([]),[folder,setFolder]=useState(''),[filter,setFilter]=useState('');
   const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [editing,setEditing]=useState(null),[rename,setRename]=useState(null),[removing,setRemoving]=useState(null),[page,setPage]=useState(0);
+  const [editing,setEditing]=useState(null),[rename,setRename]=useState(null),[removing,setRemoving]=useState(null),[restoring,setRestoring]=useState(null),[page,setPage]=useState(0);
   const [nativeTicket,setNativeTicket]=useState('');
   const [loaded,setLoaded]=useState(false);
   const [historyError,setHistoryError]=useState(false);
@@ -52,7 +54,7 @@ function FileControls({token,onLocked}) {
     if(file.bytes<=65536&&/\.(txt|md|csv|json|toml|ya?ml|log|cook)$/i.test(file.name))void perform(()=>openText(file));
   },[loaded,requested,rows]);
   useEffect(()=>{if(removing&&!confirmation.current?.open)confirmation.current?.showModal();else if(!removing)confirmation.current?.close();},[removing]);
-  useEffect(()=>{if(!token){setFiles([]);setNativeTicket('');cancelled.current=true;request.current?.xhr?.abort();}},[token]);
+  useEffect(()=>{if(!token){setRestoring(null);setFiles([]);setNativeTicket('');cancelled.current=true;request.current?.xhr?.abort();}},[token]);
   async function perform(operation){setBusy(true);setError('');setNotice('');try{await operation();}catch(failure){if(active.current&&failure.name!=='AbortError')setError(failure.message);}finally{if(active.current)setBusy(false);}}
   async function openText(row){const value=await api(`/${row.id}/text`);if(active.current){setEditing(value);setRename(null);void readingRequest(csrf,'POST',{destination:{kind:'media',id:row.id},position:{kind:'start'},title:row.name,bookmarked:false}).then(()=>queryClient.invalidateQueries({queryKey:['reading',csrf]})).catch(()=>{if(active.current)setHistoryError(true);});}}
   function upload(file,folder) {
@@ -83,6 +85,7 @@ function FileControls({token,onLocked}) {
       {android&&nativeTicket&&<a className="secondary-button" href={`/native/import-media/${nativeTicket}`}>{t('files.chooseNative')}</a>}
       {busy&&<><progress aria-label={t('files.progress')} max={100} value={progress}/><button type="button" className="secondary-button" onClick={()=>{cancelled.current=true;request.current.xhr?.abort();}}>{t('files.cancel')}</button></>}
     </form>}
+    {token&&<Backup token={token} busy={busy} setBusy={setBusy} restoring={restoring} onClose={()=>setRestoring(null)} onChanged={refresh} onLocked={onLocked}/>}
     <div className="flex flex-wrap gap-3 items-end"><label htmlFor="files-folder">{t('files.browseFolder')}</label><select id="files-folder" className="border rounded p-2" value={filter} onChange={event=>{setFilter(event.target.value);setPage(0);}}>
       <option value="">{t('files.allFolders')}</option>{[...new Set(rows.map(row=>row.folder).filter(Boolean))].sort().map(name=><option key={name} value={name}>{name}</option>)}
     </select><button className="secondary-button" disabled={busy} onClick={()=>void perform(refresh)}>{t('files.refresh')}</button></div>
@@ -92,6 +95,7 @@ function FileControls({token,onLocked}) {
         <Link className="secondary-button" to={`/file?${new URLSearchParams({file:row.id})}`} onClick={event=>beginNavigation(`/file?${new URLSearchParams({file:row.id})}`,event)}>{t('file.open')}</Link>
         {nativeShell()&&<a className="secondary-button" href={`/native/export-media/${row.id}`}>{t('files.download')}</a>}
         {editable(row)&&<button className="secondary-button" disabled={busy} onClick={()=>void perform(()=>openText(row))}>{t('files.viewText')}</button>}
+        {token&&isBackupName(row.name)&&<button className="secondary-button" disabled={busy} onClick={()=>setRestoring(row)}>{t('backup.restore')}</button>}
         {token&&<><button className="secondary-button" disabled={busy} onClick={()=>{setRename({...row});setEditing(null);}}>{t('files.rename')}</button><button className="secondary-button" disabled={busy} onClick={()=>setRemoving(row)}>{t('files.delete')}</button></>}
       </div>
     </li>)}</ul>}

@@ -1,0 +1,44 @@
+name: Something does not work / Algo no funciona
+description: Report a problem in English or Spanish. / Reporta un problema en inglés o español.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please leave out names, addresses, passphrases, recovery keys and private notes.
+        Esta página es pública. No incluyas nombres, direcciones, contraseñas, claves de recuperación ni notas privadas.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it / Pasos para repetirlo
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where? / ¿Dónde?
+      options: [Android, Windows, iPhone]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Device and system version / Modelo y versión del sistema
+      placeholder: Pixel 8, Android 16
+  - type: input
+    id: version
+    attributes:
+      label: Tonalli version / Versión de Tonalli
+      placeholder: 0.1.0-preview.5
+    validations:
+      required: true

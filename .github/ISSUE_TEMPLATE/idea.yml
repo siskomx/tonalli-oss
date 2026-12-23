@@ -1,0 +1,10 @@
+name: Idea
+description: Suggest an improvement, or content for the catalog. / Propón una mejora o contenido para el catálogo.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do, and why? / ¿Qué te gustaría hacer y por qué?
+    validations:
+      required: true

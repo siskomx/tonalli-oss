@@ -5,6 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A newer push makes an unfinished older build pointless.
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native:
     strategy:

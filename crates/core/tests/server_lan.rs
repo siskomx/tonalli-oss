@@ -1090,6 +1090,8 @@ fn managed_media_controls_never_enter_the_paired_reader_router() {
     let f = Fixture::new(8);
     let c = f.pair("media reader");
     for path in [
+        "/api/backup",
+        "/api/backup/restore",
         "/api/files",
         "/api/files/upload",
         "/api/files/native-import",

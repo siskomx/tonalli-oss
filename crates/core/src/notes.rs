@@ -267,6 +267,63 @@ impl Notes {
         Ok(())
     }
 
+    /// Adds the notes that are not already here, all or none; never edits an existing note.
+    pub fn merge(&self, incoming: &[Note]) -> Result<usize, NotesError> {
+        let transaction =
+            Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)?;
+        let mut present: std::collections::HashSet<_> = self
+            .search("")?
+            .into_iter()
+            .map(|note| (note.title, note.body))
+            .collect();
+        let mut added = 0;
+        for note in incoming {
+            if present.insert((note.title.clone(), note.body.clone())) {
+                self.add(&note.title, &note.body)?;
+                added += 1;
+            }
+        }
+        transaction.commit()?;
+        Ok(added)
+    }
+
+    /// Copies the still-encrypted database and wrapped key as `notes.db` and `notes.keys`.
+    /// The caller must keep writers out. Returns false when no notes were ever created.
+    pub fn copy_encrypted(path: &Path, directory: &Path) -> Result<bool, NotesError> {
+        if !path.try_exists()? {
+            return Ok(false);
+        }
+        let keys = storage::keys_path(path)?;
+        if !keys.try_exists()? {
+            return Err(NotesError::MissingKeys);
+        }
+        let mut journal = path.as_os_str().to_owned();
+        journal.push("-journal");
+        if Path::new(&journal).try_exists()? {
+            // Left by a crash; the next unlock finishes that recovery.
+            return Err(NotesError::Database("unlock notes once first".into()));
+        }
+        for (from, to) in [(path, "notes.db"), (keys.as_path(), "notes.keys")] {
+            storage::require_file(from)?;
+            std::fs::copy(from, directory.join(to))?;
+        }
+        Ok(true)
+    }
+
+    /// Publishes a checked, still-encrypted copy where no notes exist yet.
+    pub fn install_copy(staged: &Path, destination: &Path) -> Result<(), NotesError> {
+        let keys_path = storage::keys_path(destination)?;
+        storage::require_absent(destination)?;
+        storage::require_absent(&keys_path)?;
+        let database = tempfile::Builder::new()
+            .prefix(".notes-db-")
+            .tempfile_in(storage::parent(destination))?;
+        std::io::copy(&mut std::fs::File::open(staged)?, &mut database.as_file())?;
+        database.as_file().sync_all()?;
+        let keys = storage::stage(&keys_path, &std::fs::read(storage::keys_path(staged)?)?)?;
+        storage::publish_new(destination, &keys_path, database, keys)
+    }
+
     pub fn update(&self, id: i64, title: &str, body: &str) -> Result<(), NotesError> {
         if self.connection.execute(
             "UPDATE notes SET title=?1, body=?2 WHERE id=?3",

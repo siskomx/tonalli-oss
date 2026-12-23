@@ -3,6 +3,7 @@
 // Modifications: local Core attachment, completed-turn context with visible in-memory transcript,
 // request-owned cancellation/abort, stale callback fencing and private Core history; no Inertia/Ollama.
 import React, { useEffect, useRef, useState } from 'react';
+import Experimental from '../../ui/Experimental.jsx';
 import { useApp, useRouteReadiness } from '../../app/context.js';
 import { displayName } from '../../app/AppName.jsx';
 import ChatInterface from './ChatInterface.jsx';
@@ -142,7 +143,7 @@ export default function Chat() {
     }
   }
   return <section className="chat-ui flex flex-col gap-3" aria-label={t('nav.chat')}>
-    <h1 className="text-xl font-semibold">{t('nav.chat')}</h1>
+    <h1 className="text-xl font-semibold">{t('nav.chat')}</h1><Experimental />
     <button type="button" className="secondary-button self-start" disabled={disabled || !messages.length}
       onClick={() => { if (owned.current || history.isBusy()) return; history.reset(); setMessages([]); setError(null); setNotice(null); }}>{t('chat.newConversation')}</button>
     {canManageAi && <ConversationHistory history={history} busy={disabled} t={t}

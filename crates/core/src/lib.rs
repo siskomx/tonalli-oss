@@ -1,5 +1,6 @@
 #[cfg(feature = "ai")]
 pub mod ai;
+pub mod backup;
 pub mod catalog;
 pub mod content;
 pub mod country_maps;
