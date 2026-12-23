@@ -80,8 +80,10 @@ export default function App() {
     if (key !== browserKey()) return;
     if (navigation.current.target !== key) requestNavigation(key, window.__perf.firstRenderMs !== null);
     document.documentElement.lang = language;
-    document.title = displayName;
-  }, [key, language, requestNavigation]);
+    const section = location.pathname === '/article' ? 'library' : location.pathname.split('/')[1];
+    const name = t(`nav.${section}`);
+    document.title = name === `nav.${section}` ? displayName : `${name} · ${displayName}`;
+  }, [key, language, t, location.pathname, requestNavigation]);
   useEffect(() => {
     const popped = () => {
       if (navigation.current.target !== browserKey()) requestNavigation(browserKey(), window.__perf.firstRenderMs !== null);

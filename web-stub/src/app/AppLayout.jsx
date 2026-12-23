@@ -3,7 +3,7 @@
  * Modified for React Router, local sessions, EN/ES and native pickers; no server services or branding. */
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { IconBooks, IconDownload, IconMap, IconNotebook, IconSettings, IconMenu2, IconX, IconSun, IconFiles, IconMusic, IconMovie,IconPhoto,IconShare } from '@tabler/icons-react';
+import { IconBooks, IconDownload, IconMap, IconNotebook, IconSettings, IconMenu2, IconX, IconSun, IconFiles, IconMusic, IconMovie,IconPhoto,IconFolderShare,IconBook,IconChefHat,IconCube,IconMessages,IconRobot } from '@tabler/icons-react';
 import { useApp } from './context.js';
 import AppName from './AppName.jsx';
 
@@ -29,12 +29,12 @@ export default function AppLayout({ children, privateNotes, privateAi, libraryHr
     ...(privateNotes ? [['music', '/music', IconMusic]] : []),
     ...(privateNotes ? [['videos', '/videos', IconMovie]] : []),
     ...(privateNotes ? [['gallery', '/gallery', IconPhoto]] : []),
-    ...(privateNotes ? [['reader', '/reader', IconBooks]] : []),
-    ...(privateNotes ? [['cookbook', '/cookbook', IconNotebook]] : []),
-    ...(privateNotes ? [['workshop', '/workshop', IconFiles]] : []),
-    ...(canBrowseShared ? [['shared','/shared',IconShare]] : []),
-    ...(canUseRoom ? [['room','/room',IconShare]] : []),
-    ...(privateAi || canManageAi ? [['chat', '/chat', IconSun]] : []),
+    ...(privateNotes ? [['reader', '/reader', IconBook]] : []),
+    ...(privateNotes ? [['cookbook', '/cookbook', IconChefHat]] : []),
+    ...(privateNotes ? [['workshop', '/workshop', IconCube]] : []),
+    ...(canBrowseShared ? [['shared','/shared',IconFolderShare]] : []),
+    ...(canUseRoom ? [['room','/room',IconMessages]] : []),
+    ...(privateAi || canManageAi ? [['chat', '/chat', IconRobot]] : []),
     ['settings', '/settings', IconSettings],
   ];
   const sidebar = () => <div className="sidebar-content">
@@ -51,12 +51,13 @@ export default function AppLayout({ children, privateNotes, privateAi, libraryHr
     <p className="sidebar-caption">{t('app.offline')}</p>
   </div>;
   return <div className="app-layout">
+    <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content').focus(); }}>{t('app.skip')}</a>
     {!mobile && <aside className="desktop-sidebar">{sidebar()}</aside>}
     <header className="mobile-header"><button className="icon-button" onClick={() => drawer.current.showModal()} aria-label={t('app.menu')}><IconMenu2 /></button><AppName /></header>
     {mobile && <dialog ref={drawer} className="mobile-drawer" onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>
       <button className="icon-button drawer-close" onClick={() => drawer.current.close()} aria-label={t('app.closeMenu')}><IconX /></button>{sidebar()}
     </dialog>}
-    <main id="main-content" className="app-main">
+    <main id="main-content" tabIndex={-1} className="app-main">
       {remoteLibrary && <p className="app-card my-3">{t('remote.connected')} <Link className="underline" to="/settings?tab=sharing">{t('remote.connectionSettings')}</Link></p>}
       {pathname === '/article' && <Link className="reading-return" to={libraryHref} onClick={event => beginNavigation(libraryHref, event)}>← {t('library.heading')}</Link>}
       {pathname === '/library' && lastArticle && <Link className="reading-return" to={`/article?${new URLSearchParams(lastArticle)}`} onClick={event => beginNavigation(`/article?${new URLSearchParams(lastArticle)}`, event)}>{t('library.continue')} →</Link>}

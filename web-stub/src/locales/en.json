@@ -1,4 +1,6 @@
 {
+  "app.skip": "Skip to content",
+  "remote.code": "Pairing code",
   "copy.title": "Keep a copy on this device",
   "copies.heading": "Saved from nearby devices",
   "copies.help": "Open or remove copies saved from another Tonalli device. Unlock Admin to remove a copy. Originals and copies on other devices stay unchanged.",
@@ -107,6 +109,7 @@
   "chat.truncated": "This answer reached the output limit and was cut off. Continue is unavailable in this independent-question checkpoint.",
   "chat.generating": "Generating",
   "chat.question": "Question",
+  "chat.placeholderTouch": "Ask {name} a question…",
   "chat.placeholder": "Ask {name} a question… (Shift+Enter for a new line)",
   "chat.stop": "Stop",
   "chat.send": "Send",
@@ -252,7 +255,7 @@
   "settings.deviceLanguage": "Tonalli follows your device language: English or Spanish.",
   "settings.private": "Your library and encrypted notes stay on this device. Sharing is off unless you turn it on.",
   "settings.advanced": "Advanced and troubleshooting",
-  "settings.advancedHelp": "Technical import and diagnostic tools. Everyday downloads, maps, notes and sharing are above. Android opens its device tools; Windows opens the configured disc-image importer.",
+  "settings.advancedHelp": "Search setup and device tools for troubleshooting. Everyday reading does not need them.",
   "settings.openAdvanced": "Open advanced tools",
   "notifications.title": "Notifications are off",
   "notifications.help": "Downloads, nearby copies, music and sharing keep running in the background. Turn notifications on to see their progress and Stop or Pause buttons.",

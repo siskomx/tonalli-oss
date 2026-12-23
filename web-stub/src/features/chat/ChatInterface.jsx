@@ -45,7 +45,7 @@ export default function ChatInterface({ messages, onSendMessage, isLoading = fal
     <div className="border-t border-border-subtle bg-surface-primary px-6 py-4 flex-shrink-0 min-h-[90px]">
       <form onSubmit={handleSubmit} className="flex gap-3 items-end">
         <div className="flex-1 relative"><textarea ref={textareaRef} value={input} onChange={handleInput} onKeyDown={handleKeyDown}
-          aria-label={t('chat.question')} placeholder={t('chat.placeholder', { name: assistantName })}
+          aria-label={t('chat.question')} placeholder={t(matchMedia('(pointer: coarse)').matches ? 'chat.placeholderTouch' : 'chat.placeholder', { name: assistantName })}
           className="w-full resize-none rounded-lg border border-border-default px-4 py-3 focus:outline-none focus:ring-2 focus:ring-desert-green disabled:bg-surface-secondary disabled:text-text-muted"
           rows={1} maxLength={16000} disabled={isLoading || disabled} style={{ maxHeight: '200px' }} /></div>
         {isLoading ? <button type="button" onClick={onStop} className="chat-control">{t('chat.stop')}</button>

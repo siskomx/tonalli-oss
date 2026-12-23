@@ -148,11 +148,11 @@ export default function Chat() {
     {canManageAi && <ConversationHistory history={history} busy={disabled} t={t}
       onOpen={id => { if (!owned.current) return history.open(id); }}
       onRemove={row => { if (!owned.current) return history.remove(row); return false; }} />}
-    <p>{t('chat.independent')}</p><p className="text-sm">{t(pack ? 'chat.grounded' : 'chat.noRetrieval')}</p>
+    {messages.length > 0 && <p>{t('chat.independent')}</p>}<p className="text-sm">{t(pack ? 'chat.grounded' : 'chat.noRetrieval')}</p>
     <label>{t('chat.sourceBook')}<select value={pack} disabled={disabled || booksLoading || messages.length > 0} onChange={event => { sourceChosen.current = true; setPack(event.target.value); }}>
       <option value="">{t('chat.general')}</option>{pack && !books.some(book => book.id === pack) && <option value={pack}>{t('chat.missingBook')}</option>}{books.map(book => <option key={book.id} value={book.id}>{book.title}</option>)}
     </select></label>
-    {pack && <a href={`/library?${new URLSearchParams({ pack })}`}>{t('chat.prepareBook')}</a>}
+    {pack && <a className="underline" href={`/library?${new URLSearchParams({ pack })}`}>{t('chat.prepareBook')}</a>}
     <p role="status">{loading ? t('chat.loadingModel') : model ? t('chat.model', { model: model.model }) : t('chat.unavailable')}</p>
     {error && <p role="alert">{t(error)}</p>}{notice && <p role="status">{t(notice)}</p>}
     {history.error && <p role="alert">{t(history.error)}</p>}
@@ -160,7 +160,7 @@ export default function Chat() {
     {notice === 'chat.historySaveFailed' && <button type="button" className="secondary-button self-start" disabled={disabled || !model}
       onClick={async () => { if (owned.current || history.isBusy()) return; const saved = await history.save(messages, model.model, pack); if (alive.current) setNotice(saved ? 'chat.historySaved' : 'chat.historySaveFailed'); }}>{t('chat.retrySave')}</button>}
     {history.session && model?.model !== history.session.model && <p>{t('chat.loadSavedModel', { model: history.session.model })}</p>}
-    {(!model || history.session && model.model !== history.session.model) && <Link to="/settings?tab=updates">{t('models.openSettings')}</Link>}
+    {(!model || history.session && model.model !== history.session.model) && <Link className="underline" to="/settings?tab=updates">{t('models.openSettings')}</Link>}
     {!model && !loading && <button className="chat-control self-start" onClick={refresh}>{t('chat.retry')}</button>}
     <ChatInterface messages={messages} onSendMessage={send} isLoading={busy} disabled={!model || loading || booksLoading || history.busy || Boolean(history.session && model.model !== history.session.model)}
       onStop={() => stop()} assistantName={displayName} t={t} />

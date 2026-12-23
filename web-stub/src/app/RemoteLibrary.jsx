@@ -30,7 +30,7 @@ export default function RemoteLibrary() {
       <label className="block">{t('remote.invitation')}<textarea name="library-invitation" rows="3" maxLength={66000} value={invitation} onChange={event => setInvitation(event.target.value.trim())} className="block w-full rounded border p-3 break-all" /></label>
       {identity && <div className="space-y-3"><p className="break-all">{identity.address}</p><p>{t('remote.verifyHelp')}</p><code className="block break-all">{identity.fingerprint}</code>
         <label className="flex gap-3 items-start"><input type="checkbox" checked={verified} onChange={event => setVerified(event.target.checked)} />{t('remote.verified')}</label></div>}
-      <Input name="library-pairing-code" label={t('sharing.code')} value={code} maxLength={6} inputMode="numeric" autoComplete="off" onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+      <Input name="library-pairing-code" label={t('remote.code')} value={code} maxLength={6} inputMode="numeric" autoComplete="off" onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
       <Input name="library-device-label" label={t('remote.deviceName')} value={label} maxLength={64} autoComplete="off" onChange={event => setLabel(event.target.value)} />
       <button className="chat-control" disabled={busy || identity?.invitation !== invitation || !verified || !/^\d{6}$/.test(code) || !label.trim()} onClick={() => perform()}>{t(busy ? 'remote.connecting' : 'remote.connect')}</button>
       {busy && <button className="secondary-button" onClick={() => perform(true)}>{t('content.action.cancel')}</button>}

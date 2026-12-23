@@ -26,7 +26,7 @@ export default function Videos(){
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('video.failed')}</p>}
     {params.get('file')&&!selected&&!files.isPending&&<p role="alert">{t('video.missing')}</p>}
     {selected&&<Player key={`${selected.id}:${selected.version}`} file={selected} poster={selected.poster} onReady={()=>void route.markReady({feature:'videos',selected:selected.id})}/>}
-    <Link className="underline" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('video.import')}</Link>
+    <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('video.import')}</Link>
     <Input name="video-search" label={t('unified.search')} type="search" value={query} maxLength={512} onChange={event=>{setQuery(event.target.value);setPage(0);setShowPage(0);}}/>
     <p>{t('video.coversHelp')}</p>
     {!files.isPending&&!catalog.movies.length&&!catalog.shows.length&&<p>{t('video.empty')}</p>}
