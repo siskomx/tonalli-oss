@@ -4,7 +4,7 @@ exclude = ["crates/libmkiso-fork", "crates/llama-cpp-2-fork", "crates/meshtastic
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0-preview.5"
+version = "0.1.0-preview.6"
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.96.1"

@@ -4,10 +4,15 @@ Notable changes for people who use Tonalli. Newest first.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0-preview.6 (not published yet)
+
 ### Added
 - **Back up and restore** notes and files as one file (Files -> Back up notes and files). Notes stay
   encrypted. Restoring adds to what is already there and never replaces anything.
 - Choose the app language in Settings, separately from the device.
+- Windows menus and the page for connecting another device are in English and Spanish.
 - Privacy policy, security model and release checklist.
 
 ### Changed
@@ -15,11 +20,16 @@ Notable changes for people who use Tonalli. Newest first.
 - A simpler, grouped menu and clearer first steps in Library, Notes and Maps.
 - New Notes passphrases need at least 12 characters. Existing passphrases keep working.
 - Local AI, radio, chat server, TV mode and Workshop are marked Experimental.
+- Removing a connected device now also replaces the connection code, so it cannot rejoin with the old one.
+- The Android app is no longer a debuggable build.
 
 ### Fixed
 - Search finds article titles whatever their capital letters.
-- Problems found in a full review of the app, listed in
-  [pull request 2](https://github.com/siskomx/tonalli-oss/pull/2).
+- One busy connected device no longer uses up the request limit of the others.
+- Invalid text from a radio no longer ends the radio session.
+- The Windows updater says so when it could not fully return to the previous version.
+- The map component was updated to fix a published security problem.
+- Text contrast, keyboard focus, phone layout and missing Spanish error messages.
 
 ## 0.1.0-preview.5 (2026-11-23)
 

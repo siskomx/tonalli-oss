@@ -5461,7 +5461,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tonalli-chat-store"
-version = "0.1.0-preview.5"
+version = "0.1.0-preview.6"
 dependencies = [
  "rusqlite",
  "serde_json",
@@ -5470,7 +5470,7 @@ dependencies = [
 
 [[package]]
 name = "tonalli-core"
-version = "0.1.0-preview.5"
+version = "0.1.0-preview.6"
 dependencies = [
  "argon2",
  "axum",
@@ -5535,7 +5535,7 @@ dependencies = [
 
 [[package]]
 name = "tonalli-mesh-gateway"
-version = "0.1.0-preview.5"
+version = "0.1.0-preview.6"
 dependencies = [
  "btleplug",
  "fs2",
