@@ -43,6 +43,7 @@ test('ordinary root opens Library, chooses installed packs and reaches titles be
     await page.getByLabel('Installed content', { exact: true }).selectOption('second');
     await page.getByText('second title 0', { exact: true }).waitFor();
     await page.getByLabel('Installed content', { exact: true }).selectOption('first');
+    await page.locator('summary').filter({ hasText: 'Advanced and troubleshooting' }).click();
     await page.getByLabel('Title number', { exact: true }).fill('99999');
     await page.getByRole('button', { name: 'Go to title', exact: true }).click();
     await page.getByText('first title 99998', { exact: true }).waitFor();
@@ -82,8 +83,8 @@ test('title search rejects stale results after query and pack changes, preserves
 });
 test('empty Spanish library guides native Open content without setup IDs or title calls', async () => {
   await fixture(async ({ page, calls }) => {
-    await page.getByText('No hay contenido instalado.', { exact: true }).waitFor();
-    assert.ok((await page.locator('main').innerText()).includes('Abrir contenido'));
+    await page.getByText('Tu biblioteca está vacía.', { exact: true }).waitFor();
+    assert.ok((await page.locator('main').innerText()).includes('Obtener contenido'));
     assert.equal(calls.filter(url => url.startsWith('/api/zim/')).length, 0);
     assert.equal(await page.getByTestId('nav-notes').count(), 0);
   }, { empty: true, locale: 'es-MX' });

@@ -10,7 +10,7 @@ export default function ReadingHistory(){
   const media=useMusic();
   const history=useQuery({queryKey:['reading',csrf],staleTime:0,refetchOnMount:'always',queryFn:({signal})=>readingRequest(csrf,'GET',undefined,'',signal)});
   async function bookmark(entry){setBusy(true);setFailed(false);try{await readingRequest(csrf,'POST',{destination:entry.destination,bookmarked:!entry.bookmarked},'/bookmark');await history.refetch();}catch{setFailed(true);}finally{setBusy(false);}}
-  return <section className="app-card my-5 space-y-3" data-testid="reading-history"><h3>{t('reading.heading')}</h3>
+  return <section className="app-card my-5 space-y-3" data-testid="reading-history"><h2>{t('reading.heading')}</h2>
     {(failed||history.error)&&<p role="alert">{t('reading.failed')}</p>}
     {!history.isPending&&!history.data?.entries.length&&!history.error&&<p>{t('reading.empty')}</p>}
     <ul className="space-y-3">{history.data?.entries.map(entry=>{

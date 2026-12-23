@@ -95,7 +95,7 @@ export default function Library() {
 
   const number = (value) => new Intl.NumberFormat(language).format(value);
   return <section>
-    <div className="page-heading"><div><h2>{t('library.heading')}</h2><p>{t('library.subtitle')}</p></div>
+    <div className="page-heading"><div><h1>{t('library.heading')}</h1><p>{t('library.subtitle')}</p></div>
       <div className="flex flex-wrap gap-3">{canGetContent && <Link className="chat-control inline-flex" to="/content" onClick={event => beginNavigation('/content', event)}>{t('nav.content')}</Link>}
       {nativeShell() && privateDevice && <a className="secondary-button" href="/native/open">{t('library.openFile')}</a>}
       {canConnectRemote&&!remoteLibrary&&<Link className="secondary-button" to="/settings?tab=sharing">{t('remote.connect')}</Link>}</div></div>
@@ -104,19 +104,23 @@ export default function Library() {
       <p role="status">{t('library.empty')}</p><p>{t('library.openContent')}</p>
       {canGetContent && <Link className="chat-control inline-flex" to="/content" onClick={event => beginNavigation('/content', event)}>{t('nav.content')}</Link>}
     </div> : <div className="space-y-4">
+      {canGetContent && <h2>{t('library.browse')}</h2>}
       {packs.data && <Select name="installed-content" label={t('library.installed')} value={pack || ''} onChange={choose}
         options={packs.data.map(item => ({ value: item.id, label: item.title }))} />}
       {remoteLibrary && canConnectRemote && <RemoteCopy pack={pack} packs={packs.data || []} />}
+      <details key={String(canGetContent)} open={!canGetContent || undefined} data-testid="book-search" onToggle={event => { if (!event.currentTarget.open && canGetContent) changeMode('titles'); }}>
+      <summary>{t('library.searchBook')}</summary><div className="space-y-4">
       <Select name="library-search-mode" label={t('library.searchMode')} value={mode} onChange={changeMode}
         options={[{ value: 'titles', label: t('library.titleMode') }, { value: 'body', label: t('library.bodyMode') }]} />
       <Input name={titles ? 'title-search' : 'body-search'} label={t(titles ? 'library.search' : 'library.bodySearch')} type="search" value={query} maxLength={4096}
         disabled={!pack} helpText={t(titles ? 'library.prefixHint' : 'library.bodyHint')} onChange={event => setQuery(event.target.value)} />
-      {!titles ? <BodySearch key={`${pack}:${csrf}`} pack={pack} query={query} debounced={debounced} article={article} /> : <>
-      {query && <div aria-live="polite">
+      {!titles ? <BodySearch key={`${pack}:${csrf}`} pack={pack} query={query} debounced={debounced} article={article} /> : query && <div aria-live="polite">
         {suggestions.error ? <p role="alert">{t('library.searchFailed')}</p> : query !== debounced || suggestions.isFetching ? <p>{t('app.loading')}</p>
           : suggestions.data?.pack === pack && <><p>{t('library.titleOnly')}</p>{suggestions.data.hits.length === 0 ? <p>{t('library.noResults')}</p>
             : <ul>{suggestions.data.hits.map(row => <li key={row.url}><Link className="block py-2 underline" {...article(row)}>{row.title}</Link></li>)}</ul>}</>}
       </div>}
+      </div></details>
+      {titles && <>
       <p className="my-3" data-testid="library-total">{first.data
         ? t('library.range', { start: number(count ? browseWindow.start + 1 : 0), end: number(browseWindow.start + count), total: number(first.data.total) }) : t('app.loading')}</p>
       <div className="my-3 flex flex-wrap items-end gap-3">
@@ -132,10 +136,10 @@ export default function Library() {
           {items.map((item) => {
             const row = rowAt(item.index);
             const style = { position: 'absolute', top: 0, left: 0, width: '100%', height: HEIGHT, transform: `translateY(${item.start}px)` };
-            return row ? <Link key={`${pack}-${browseWindow.start}-${item.key}`} data-testid="library-row" data-index={browseWindow.start + item.index} data-url={row.url}
-              role="listitem" aria-posinset={browseWindow.start + item.index + 1} aria-setsize={metadata?.total} style={style}
-              className="flex items-center truncate border-b border-slate-100 px-3 text-sm hover:bg-slate-100"
-              {...article(row)}>{row.title}</Link>
+            return row ? <div key={`${pack}-${browseWindow.start}-${item.key}`} role="listitem" aria-posinset={browseWindow.start + item.index + 1} aria-setsize={metadata?.total} style={style}>
+              <Link data-testid="library-row" data-index={browseWindow.start + item.index} data-url={row.url}
+              className="flex h-full items-center truncate border-b border-slate-100 px-3 text-sm hover:bg-slate-100"
+              {...article(row)}>{row.title}</Link></div>
               : <div key={item.key} data-testid="library-placeholder" style={style} className="px-3 py-2 text-sm text-slate-500">{t('library.loadingRow')}</div>;
           })}
         </div>

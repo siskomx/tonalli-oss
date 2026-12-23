@@ -10,10 +10,12 @@ async function openAdvanced(page) {
 export async function adminFlow(page, stage) {
   await openAdvanced(page);
   const panel = page.getByTestId('admin-settings');
-  const create = panel.getByRole('button', {name:'Create Admin password',exact:true});
-  const unlock = panel.getByRole('button', {name:'Unlock Admin',exact:true});
-  await (stage === 'setup' ? create : unlock).waitFor();
+  const create = panel.getByRole('button', {name:'Set an Admin password',exact:true});
+  const unlock = panel.getByRole('button', {name:'Unlock changes',exact:true});
   if (stage === 'setup') {
+    // The password is optional and starts folded away.
+    await panel.locator('summary').filter({hasText:'Set an Admin password'}).click();
+    await create.waitFor();
     await panel.getByLabel('Admin password', {exact:true}).fill(password);
     await panel.getByLabel('Confirm password', {exact:true}).fill(password + ' mismatch');
     await create.click();
@@ -21,6 +23,7 @@ export async function adminFlow(page, stage) {
     await panel.getByLabel('Confirm password', {exact:true}).fill(password);
     await create.click();
   } else {
+    await unlock.waitFor();
     if (stage !== 'prepare') {
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
       assert.equal(await page.getByTestId('nav-map').count(), 0);
@@ -34,7 +37,7 @@ export async function adminFlow(page, stage) {
     await unlock.click();
   }
   const appearance = panel.getByLabel('Appearance', {exact:true}); await appearance.waitFor();
-  assert.equal(await panel.locator('input[type=password]').count(), 0);
+  assert.equal(await panel.locator('input[type=password]:visible').count(), 0);
   const dark = stage !== 'restart';
   await appearance.selectOption(dark ? 'dark' : 'system');
   await panel.getByRole('checkbox', {name:'Maps',exact:true}).setChecked(!dark);
@@ -47,7 +50,7 @@ export async function adminFlow(page, stage) {
     await destination(page, 'library'); await openAdvanced(page);
     await unlock.waitFor(); assert.equal(await appearance.count(), 0);
   } else {
-    await panel.getByRole('button', {name:'Lock Admin',exact:true}).click(); await unlock.waitFor();
+    await panel.getByRole('button', {name:'Lock changes',exact:true}).click(); await unlock.waitFor();
   }
   assert.equal(await page.getByRole('alert').count(), 0);
   return {stage, setup:stage==='setup', wrongPassword:stage!=='setup', themeAndMenuSaved:true, navigationLocks:true};

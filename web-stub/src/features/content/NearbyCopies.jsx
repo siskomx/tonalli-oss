@@ -28,7 +28,7 @@ export default function NearbyCopies() {
     } catch (failure) { setError(failure.message); } finally { setBusy(false); }
   }
   return <div className="app-card space-y-4" data-testid="nearby-copies">
-    <h3>{t('copies.heading')}</h3><p>{t('copies.help')}</p>
+    <h2>{t('copies.heading')}</h2><p>{t('copies.help')}</p>
     {copies.error ? <p role="alert">{t('copies.loadFailed')}</p>
       : !copies.data ? <p role="status">{t('app.loading')}</p> : copies.data.length === 0 ? <p>{t('copies.empty')}</p> : <AdminSettings>{({ token, onLocked }) => <>
         {error && <p role="alert">{t(`copies.${['locked', 'inUse'].includes(error) ? error : 'removeFailed'}`)}</p>}
@@ -36,7 +36,7 @@ export default function NearbyCopies() {
           const title = row.kind === 'map' ? t('map.mapFile') : row.title;
           const href = `/${row.kind === 'map' ? 'map' : 'library'}?${new URLSearchParams({ pack: row.id })}`;
           return <li key={row.id} data-copy-id={row.id} className="rounded border p-4 space-y-3">
-            <h4>{title}</h4><p>{formatBytes(row.bytes, language)}</p>
+            <h3>{title}</h3><p>{formatBytes(row.bytes, language)}</p>
             {row.removalPending ? <p role="status">{t('copies.cleanupPending')}</p> : <Link className="secondary-button inline-flex" to={href} onClick={event => beginNavigation(href, event)}>{t(row.kind === 'map' ? 'copy.openMap' : 'content.openLibrary')}</Link>}
             {removing === row.id ? <><p>{t('copies.confirm', { title })}</p><div className="flex flex-wrap gap-3">
               <button className="chat-control" disabled={!token || busy} onClick={() => remove(row.id, token, onLocked)}>{t('content.confirmRemove')}</button>

@@ -12,14 +12,15 @@ try{
  await page.goto(origin+'/cookbook',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__ready?.ready);const t=await appWords(page);
  assert(await page.getByText(t['recipe.empty'],{exact:true}).isVisible());
  await page.getByRole('button',{name:t['recipe.add'],exact:true}).click();const admin=page.getByTestId('admin-settings');
- await admin.getByLabel(t['admin.password'],{exact:true}).fill('Owned Cookbook fixture');await admin.getByLabel(t['admin.confirm'],{exact:true}).fill('Owned Cookbook fixture');
- await admin.getByRole('button',{name:t['admin.create'],exact:true}).click();
  const editor=page.getByTestId('recipe-editor'),source='>> title: Lentils\n\nMix @red lentils{200%g} and @water{1%l}.\n\nSimmer for ~{20%minutes}.\n\nServe. <script>window.recipeUnsafe=1</script>';
  await editor.getByLabel(t['recipe.name'],{exact:true}).fill('Lentils');await editor.getByLabel(t['recipe.source'],{exact:true}).fill(source);
  await editor.getByRole('button',{name:t['recipe.save'],exact:true}).click();
  const viewer=page.getByTestId('recipe-viewer'),ingredients=page.getByTestId('recipe-ingredients').getByRole('checkbox'),steps=page.getByTestId('recipe-steps').getByRole('checkbox');
  await ingredients.first().waitFor();assert.equal(await ingredients.count(),2);assert.equal(await steps.count(),3);assert.equal(await page.evaluate(()=>window.recipeUnsafe),undefined);
  const id=new URL(page.url()).searchParams.get('file');assert.match(id,/^[a-f0-9]{32}$/);progress='created';
+ // The first recipe needed no password. From here on an optional Admin password protects changes.
+ await page.evaluate(async()=>{const{csrf}=await(await fetch('/api/session')).json();const headers={'X-Tonalli-Csrf':csrf,'Content-Type':'application/json'};
+ const reply=await fetch('/api/admin/setup',{method:'POST',headers,body:JSON.stringify({passphrase:'Owned Cookbook fixture'})});if(!reply.ok)throw Error('Owned Admin setup failed');await fetch('/api/admin/lock',{method:'POST',headers});});
  async function tick(locator){const response=page.waitForResponse(reply=>new URL(reply.url()).pathname==='/api/reading'&&reply.request().method()==='POST');await locator.check();assert.equal((await response).status(),200);}
  await tick(ingredients.first());await tick(steps.nth(1));
  await page.reload({waitUntil:'domcontentloaded'});await ingredients.first().waitFor();assert(await ingredients.first().isChecked());assert(await steps.nth(1).isChecked());

@@ -23,8 +23,7 @@ try{
   await frame.getByRole('link',{name:'PDF redirect',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.textLayer')?.textContent.includes('Tonalli PDF page 2'));
   await page.screenshot({path:path.join(output,'embedded-pdf.png')});
   await page.getByRole('button',{name:t['article.saveDocument'],exact:true}).click();
-  const passphrase='Owned embedded browser fixture';await page.getByLabel(t['admin.password'],{exact:true}).fill(passphrase);await page.getByLabel(t['admin.confirm'],{exact:true}).fill(passphrase);
-  await page.getByRole('button',{name:t['admin.create'],exact:true}).click();await page.getByRole('button',{name:t['article.copy'],exact:true}).click();await page.getByRole('status').filter({hasText:t['article.copied']}).waitFor();
+  await page.getByRole('button',{name:t['article.copy'],exact:true}).click();await page.getByRole('status').filter({hasText:t['article.copied']}).waitFor();
   const copied=await page.evaluate(async()=>{const {csrf}=await(await fetch('/api/session')).json(),headers={'X-Tonalli-Csrf':csrf};const {files}=await(await fetch('/api/files',{headers})).json();const file=files.find(file=>file.name==='guide.pdf');if(!file)throw Error('Managed PDF copy missing');const response=await fetch(`/api/files/${file.id}/download`,{headers});if(!response.ok)throw Error('Managed download unavailable');return{file,bytes:[...new Uint8Array(await response.arrayBuffer())]};});
   assert.equal(createHash('sha256').update(Buffer.from(copied.bytes)).digest('hex'),fixture.entries.find(entry=>entry.url==='C/docs/guide.pdf').sha256);
   await page.getByRole('link',{name:t['gallery.file'],exact:true}).click();await page.getByTestId('file-viewer').getByRole('heading',{name:'guide.pdf',exact:true}).waitFor();

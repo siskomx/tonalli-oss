@@ -70,7 +70,7 @@ export default function Content() {
     }
   }
 
-  if (!catalog.data) return <section><h2 className="text-lg font-semibold">{t('content.heading')}</h2>
+  if (!catalog.data) return <section><h1 className="text-lg font-semibold">{t('content.heading')}</h1>
     <p role={catalog.error ? 'alert' : 'status'}>{catalog.error ? t(errorKey(catalog.error.code, t)) : t('app.loading')}</p>
     {catalog.error && <button type="button" className="chat-control mt-3" onClick={() => catalog.refetch()}>{t('content.refresh')}</button>}<RemoteCopy statusOnly /><NearbyCopies /></section>;
   const titles = Object.fromEntries([...jobs.map(job => ({ id: job.entryId, title: t('content.previousDownload') })),
@@ -79,7 +79,7 @@ export default function Content() {
     <ContentSelector entries={catalog.data.entries} selectedId={selected} onSelect={id => { setSelected(id); setError(null); }} disabled={busy} t={t} language={language} />
     {catalog.data.entries.length === 0 && <p>{t('content.catalogEmpty')}</p>}
     {entry && <div className="space-y-3">
-      <h3 className="font-semibold">{entry.title}</h3>
+      <h2 className="font-semibold">{entry.title}</h2>
       {catalog.data.downloadAvailable && (budget.data ? <StorageProjectionBar budget={budget.data} t={t} language={language} />
         : <p role={budget.error ? 'alert' : 'status'}>{budget.error ? t(errorKey(budget.error.code, t)) : t('app.loading')}</p>)}
       <div className="flex flex-wrap gap-3">
@@ -89,16 +89,16 @@ export default function Content() {
       </div>
     </div>}
   </>;
-  const downloadsPanel = <div className="space-y-3"><h3 className="font-semibold">{t('content.downloads')}</h3>
+  const downloadsPanel = <div className="space-y-3"><h2 className="font-semibold">{t('content.downloads')}</h2>
       {downloads.error && <p role="alert">{t(errorKey(downloads.error.code, t))}</p>}
       {!downloads.data && !downloads.error ? <p role="status">{t('app.loading')}</p> : <ActiveDownloads jobs={jobs} titles={titles} busy={busy} t={t} language={language}
         onAction={(id, action) => run(signal => controlJob(id, action, csrf, signal))} />}
       {downloads.data && jobs.length === 0 && <p>{t('content.jobsEmpty')}</p>}
       <button type="button" className="chat-control" disabled={busy} onClick={() => downloads.invalidate()}>{t('content.refresh')}</button>
     </div>;
-  const installedPanel = <div className="space-y-3"><h3 className="font-semibold">{t('content.installed')}</h3>
+  const installedPanel = <div className="space-y-3"><h2 className="font-semibold">{t('content.installed')}</h2>
       {catalog.data.installed.length === 0 ? <p>{t('content.installedEmpty')}</p> : <ul className="space-y-3">{catalog.data.installed.map(item => <li key={item.id} className="rounded border border-border-default bg-white p-4">
-        <h4 className="font-semibold">{item.title}</h4><p className="my-2 text-sm">{item.version} · {formatBytes(item.bytes, language)} · {t(item.readable ? 'content.ready' : 'content.unavailable')}</p>
+        <h3 className="font-semibold">{item.title}</h3><p className="my-2 text-sm">{item.version} · {formatBytes(item.bytes, language)} · {t(item.readable ? 'content.ready' : 'content.unavailable')}</p>
         {item.kind === 'zim' && item.readable && <Link className="chat-control mr-3 inline-flex" to={`/library?${new URLSearchParams({ pack: item.id })}`}
           onClick={event => beginNavigation(`/library?${new URLSearchParams({ pack: item.id })}`, event)}>{t('content.openLibrary')}</Link>}
         {item.kind === 'model' && item.readable && (canManageAi
@@ -118,7 +118,7 @@ export default function Content() {
     { id: 'nearby', label: t('content.tab.nearby'), content: <NearbyCopies /> },
   ];
   return <section className="space-y-6">
-    <div><h2 className="text-xl font-semibold">{t('content.heading')}</h2><p className="mt-2 text-sm">{t('content.openLocal')}</p></div>
+    <div><h1 className="text-xl font-semibold">{t('content.heading')}</h1><p className="mt-2 text-sm">{t('content.openLocal')}</p></div>
     <NotificationNotice />
     <RemoteCopy statusOnly />
     {!catalog.data.downloadAvailable && <p role="status" className="rounded border border-amber-300 bg-amber-50 p-3">{t('content.downloadsUnavailable')}</p>}

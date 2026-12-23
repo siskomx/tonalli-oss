@@ -24,7 +24,7 @@ export default function RemoteLibrary() {
     } catch { setError(true); setBusy(false); }
   }
   return <div className="app-card space-y-4" data-testid="remote-library">
-    <h3>{t('remote.title')}</h3><p>{t('remote.help')}</p>
+    <h2>{t('remote.title')}</h2><p>{t('remote.help')}</p>
     {error && <p role="alert">{t('remote.failed')}</p>}
     {remoteLibrary ? <><p role="status">{t('remote.connected')}</p><button className="chat-control" disabled={busy} onClick={() => perform(true)}>{t('remote.disconnect')}</button></> : <>
       <label className="block">{t('remote.invitation')}<textarea name="library-invitation" rows="3" maxLength={66000} value={invitation} onChange={event => setInvitation(event.target.value.trim())} className="block w-full rounded border p-3 break-all" /></label>

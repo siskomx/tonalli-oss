@@ -40,7 +40,7 @@ export default function RemoteCopy({ pack, packs = [], kind = 'zim', statusOnly 
   }
   if (!canConnectRemote || statusOnly && (!job || copy.state === 'cancelled')) return null;
   return <div className="app-card my-4 space-y-3" data-testid="remote-copy">
-    <h3>{t('copy.title')}</h3><p>{t(statusOnly ? 'copy.progressHelp' : kind === 'map' ? 'copy.mapHelp' : 'copy.help')}</p>
+    <h2>{t('copy.title')}</h2><p>{t(statusOnly ? 'copy.progressHelp' : kind === 'map' ? 'copy.mapHelp' : 'copy.help')}</p>
     {active && <p>{t(status.data?.background ? 'copy.backgroundHelp' : 'copy.foregroundHelp')}</p>}
     {(error || status.error) && <p role="alert">{t('content.error.copy_failed')}</p>}
     {job && <ActiveDownloads jobs={[job]} titles={{ [copy.id]: title }} onAction={(_, action) => perform(action)} busy={busy}

@@ -12,7 +12,7 @@ export default function ActiveDownloads({ jobs, titles, onAction, busy = false, 
     const progress = progressFor(job), actions = actionsFor(job.state);
     const percent = progress.max ? Math.min(100, progress.value / progress.max * 100) : 0;
     return <div key={job.id} className="rounded-lg border border-border-default bg-surface-primary p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3"><h4 className="font-semibold text-desert-green">{Object.hasOwn(titles, job.entryId) ? titles[job.entryId] : job.entryId}</h4>
+      <div className="flex items-start justify-between gap-3"><h3 className="font-semibold text-desert-green">{Object.hasOwn(titles, job.entryId) ? titles[job.entryId] : job.entryId}</h3>
         <span className="flex items-center gap-2 text-sm" role="status">
           {['queued', 'downloading', 'verifying', 'installing', 'pausing', 'cancelling'].includes(job.state) && <IconLoader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {t(`content.state.${job.state}`)}</span></div>

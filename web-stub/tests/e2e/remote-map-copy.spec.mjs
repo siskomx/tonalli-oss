@@ -51,7 +51,7 @@ test('paired app saves a real map and renders its local copy after Core restart'
     await removeOwnedNearbyCopy(page, host, iterator);
     host.stdin.write('reopen\n'); assert.equal((await iterator.next()).value, 'reopened');
     const removed = JSON.parse(await readFile(receipt, 'utf8')); await page.goto(removed.launch);
-    await page.getByTestId('nav-map').click(); await page.getByText('No map packs installed', { exact: true }).waitFor();
+    await page.getByTestId('nav-map').click(); await page.getByText('No maps installed yet.', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close(); const exit = once(host, 'exit'); host.stdin.end('stop\n'); await exit;

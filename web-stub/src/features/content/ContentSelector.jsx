@@ -9,7 +9,7 @@ import { formatBytes } from './format.js';
 export default function ContentSelector({ entries, selectedId, onSelect, disabled = false, t, language }) {
   return <div className="w-full">
     <div className="mb-4 flex items-center gap-3"><IconWorld className="h-6 w-6 text-desert-green" aria-hidden="true" />
-      <h3 className="text-xl font-semibold text-text-primary">{t('content.catalog')}</h3></div>
+      <h2 className="text-xl font-semibold text-text-primary">{t('content.catalog')}</h2></div>
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {entries.map(option => {
         const selected = selectedId === option.id;

@@ -32,7 +32,7 @@ export default function ChatInterface({ messages, onSendMessage, isLoading = fal
     <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6" aria-live="polite" aria-relevant="additions text">
       {messages.length === 0 ? <div className="h-full flex items-center justify-center"><div className="text-center max-w-md">
         <IconWand className="h-16 w-16 text-desert-green mx-auto mb-4 opacity-50" aria-hidden="true" />
-        <h3 className="text-lg font-medium text-text-primary mb-2">{t('chat.start')}</h3>
+        <h2 className="text-lg font-medium text-text-primary mb-2">{t('chat.start')}</h2>
         <p className="text-text-muted text-sm">{t('chat.independent')}</p>
       </div></div> : <>{messages.map((message) => <div key={message.id} className={classNames('flex gap-4', message.role === 'user' ? 'justify-end' : 'justify-start')}>
         {message.role === 'assistant' && <ChatAssistantAvatar />}<ChatMessageBubble message={message} t={t} />

@@ -208,7 +208,7 @@ test('failed lock clears data and offers an honest retry instead of claiming ser
   await page.getByTestId('notes-retry-lock').waitFor();
   assert.equal(await page.getByTestId('notes-row').count(), 0);
   assert.equal(state.unlocked, true, 'failed transport/backend lock cannot be called locked');
-  assert.match(await page.getByRole('alert').innerText(), /unconfirmed/);
+  assert.match(await page.getByRole('alert').innerText(), /could not confirm/);
   state.failLock = false;
   await page.getByTestId('notes-retry-lock').click();
   await page.waitForFunction(() => !document.querySelector('[data-testid="notes-retry-lock"]'));
@@ -220,5 +220,5 @@ test('Spanish controls support recovery unlock without retaining the recovery in
   await unlock(page, 'synthetic-recovery');
   assert.equal(await page.getByTestId('notes-credential').count(), 0);
   assert.equal(await page.getByTestId('nav-notes').innerText(), 'Notas');
-  assert.equal(await page.getByTestId('notes-lock').innerText(), 'Bloquear y limpiar notas');
+  assert.equal(await page.getByTestId('notes-lock').innerText(), 'Bloquear notas');
 }, 'es-MX'));

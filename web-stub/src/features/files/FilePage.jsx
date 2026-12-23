@@ -25,10 +25,10 @@ export default function FilePage({shared=false}){
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data)void route.markReady({feature:shared?'shared':'file'});},[files.data,files.error,route,shared]);
   const link=file=>{const href=`/${shared?'shared':'file'}?${new URLSearchParams({file:file.id})}`;return{to:href,onClick:event=>beginNavigation(href,event)};};
   const matched=searchMedia(rows.map(row=>row.file),query);
-  return <section className="space-y-5" data-testid={shared?'shared-files-page':'file-page'}><h2>{t(shared?'nav.shared':'file.heading')}</h2><p>{t(shared?'shared.help':'file.help')}</p>
+  return <section className="space-y-5" data-testid={shared?'shared-files-page':'file-page'}><h1>{t(shared?'nav.shared':'file.heading')}</h1><p>{t(shared?'shared.help':'file.help')}</p>
     {(files.error||text.error)&&<p role="alert">{t('files.error.files_unavailable')}</p>}{files.isPending&&<p role="status">{t('app.loading')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}
-    {selected&&<section className="app-card space-y-4" key={`${selected.file.id}:${selected.file.version}`} data-testid="file-viewer"><h3 className="break-words">{selected.file.name}</h3><p className="break-words">{selected.file.folder} · {formatBytes(selected.file.bytes,language)}</p>
+    {selected&&<section className="app-card space-y-4" key={`${selected.file.id}:${selected.file.version}`} data-testid="file-viewer"><h2 className="break-words">{selected.file.name}</h2><p className="break-words">{selected.file.folder} · {formatBytes(selected.file.bytes,language)}</p>
       {shared&&selected.inline_mime?.startsWith('image/')&&<SharedImage file={selected.file} t={t}/>}
       {shared&&selected.inline_mime?.startsWith('video/')&&<Player file={selected.file} sharedSource={`/shared-media/${selected.file.id}/content`} onReady={()=>void route.markReady({feature:'shared'})}/>}
       {shared&&selected.inline_mime?.startsWith('audio/')&&<audio controls preload="metadata" src={`/shared-media/${selected.file.id}/content`}/>}

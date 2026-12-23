@@ -12,7 +12,7 @@ import {Link} from 'react-router-dom';
 
 export default function Files() {
   const {t}=useApp();
-  return <section className="space-y-6"><h2>{t('files.heading')}</h2><p>{t('files.help')}</p>
+  return <section className="space-y-6"><h1>{t('files.heading')}</h1><p>{t('files.help')}</p>
     <AdminSettings>{({token,onLocked})=><FileControls token={token} onLocked={onLocked}/>}</AdminSettings>
   </section>;
 }
@@ -77,7 +77,7 @@ function FileControls({token,onLocked}) {
     {error&&<p role="alert">{t(`files.error.${error}`)===`files.error.${error}`?t('files.error.files_unavailable'):t(`files.error.${error}`)}</p>}
     {notice&&<p role="status">{notice}</p>}
     {token&&<form onSubmit={android?event=>{event.preventDefault();void perform(async()=>{const reply=await api('/native-import','POST',{folder});if(active.current)setNativeTicket(reply.ticket);});}:importFiles} className="space-y-3">
-      <h3>{t('files.add')}</h3><p>{t(android?'files.nativeHelp':'files.copyHelp')}</p>{!android&&<FileUploader ref={uploader} onUpload={selected} disabled={busy}/>}
+      <h2>{t('files.add')}</h2><p>{t(android?'files.nativeHelp':'files.copyHelp')}</p>{!android&&<FileUploader ref={uploader} onUpload={selected} disabled={busy}/>}
       <label className="block">{t('files.folder')}<input className="block border rounded p-2 w-full" value={folder} maxLength={1024} disabled={busy} onChange={event=>{setFolder(event.target.value);setNativeTicket('');}}/></label>
       <button className="chat-control" disabled={busy||(!android&&!files.length)}>{t(android?'files.prepareNative':'files.import')}</button>
       {android&&nativeTicket&&<a className="secondary-button" href={`/native/import-media/${nativeTicket}`}>{t('files.chooseNative')}</a>}
@@ -87,7 +87,7 @@ function FileControls({token,onLocked}) {
       <option value="">{t('files.allFolders')}</option>{[...new Set(rows.map(row=>row.folder).filter(Boolean))].sort().map(name=><option key={name} value={name}>{name}</option>)}
     </select><button className="secondary-button" disabled={busy} onClick={()=>void perform(refresh)}>{t('files.refresh')}</button></div>
     {!visible.length?<p>{t('files.empty')}</p>:<ul className="space-y-3">{pageRows.map(row=><li className="rounded border border-border-default p-3 space-y-2" key={row.id} data-testid="managed-file" data-file-id={row.id}>
-      <h3 className="break-words">{row.name}</h3><p className="break-words">{row.folder} {formatBytes(row.bytes,language)}</p>
+      <h2 className="break-words">{row.name}</h2><p className="break-words">{row.folder} {formatBytes(row.bytes,language)}</p>
       <div className="flex flex-wrap gap-2">
         <Link className="secondary-button" to={`/file?${new URLSearchParams({file:row.id})}`} onClick={event=>beginNavigation(`/file?${new URLSearchParams({file:row.id})}`,event)}>{t('file.open')}</Link>
         {nativeShell()&&<a className="secondary-button" href={`/native/export-media/${row.id}`}>{t('files.download')}</a>}
@@ -101,11 +101,11 @@ function FileControls({token,onLocked}) {
       <button className="chat-control" disabled={busy||!token}>{t('files.saveName')}</button><button type="button" className="secondary-button" onClick={()=>setRename(null)}>{t('files.cancel')}</button>
     </form>}
     {editing&&<form className="space-y-3" onSubmit={event=>{event.preventDefault();void perform(async()=>{await api(`/${editing.file.id}/text`,'PUT',{version:editing.file.version,text:editing.text});if(active.current)setEditing(null);await refresh();});}}>
-      <h3>{editing.file.name}</h3><p>{t('files.textLimit')}</p><label className="block" htmlFor="file-text">{t('files.text')}</label><textarea id="file-text" className="block border rounded p-2 w-full min-h-64" value={editing.text} maxLength={65536} readOnly={!token} onChange={event=>setEditing({...editing,text:event.target.value})}/>
+      <h2>{editing.file.name}</h2><p>{t('files.textLimit')}</p><label className="block" htmlFor="file-text">{t('files.text')}</label><textarea id="file-text" className="block border rounded p-2 w-full min-h-64" value={editing.text} maxLength={65536} readOnly={!token} onChange={event=>setEditing({...editing,text:event.target.value})}/>
       {token&&<button className="chat-control" disabled={busy}>{t('files.saveText')}</button>}<button type="button" className="secondary-button" onClick={()=>setEditing(null)}>{t('files.close')}</button>
     </form>}
     <dialog ref={confirmation} className="app-card max-w-lg" onCancel={()=>setRemoving(null)} aria-labelledby="file-delete-heading">
-      <h3 id="file-delete-heading">{t('files.confirmDelete')}</h3><p className="break-words my-4">{removing?.name}</p><p>{t('files.deleteHelp')}</p>
+      <h2 id="file-delete-heading">{t('files.confirmDelete')}</h2><p className="break-words my-4">{removing?.name}</p><p>{t('files.deleteHelp')}</p>
       <div className="flex flex-wrap gap-3 my-4"><button className="secondary-button" disabled={busy} onClick={()=>setRemoving(null)}>{t('files.cancel')}</button><button className="chat-control" disabled={busy||!token} onClick={()=>void perform(async()=>{await api(`/${removing.id}`,'DELETE',{version:removing.version,confirmed:true});if(active.current)setRemoving(null);await refresh();})}>{t('files.confirmRemove')}</button></div>
     </dialog>
   </div>;

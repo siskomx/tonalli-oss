@@ -18,7 +18,7 @@ export default function Cookbook(){
   const recipes=(files.data||[]).filter(file=>mediaCategory(file.name)==='recipes'),selected=recipes.find(file=>file.id===params.get('file')),rows=searchMedia(recipes,query);
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data&&!selected)void route.markReady({feature:'cookbook'});},[files.data,files.error,selected,route]);
   function saved(file){setAdding(false);setParams({file:file.id});void cache.invalidateQueries({queryKey:['managed-media',csrf]});}
-  return <section className="space-y-5" data-testid="cookbook-page"><h2>{t('nav.cookbook')}</h2><p>{t('recipe.help')}</p>
+  return <section className="space-y-5" data-testid="cookbook-page"><h1>{t('nav.cookbook')}</h1><p>{t('recipe.help')}</p>
     <div className="flex flex-wrap gap-3"><Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('recipe.import')}</Link><button className="secondary-button" onClick={()=>setAdding(true)}>{t('recipe.add')}</button></div>
     {adding&&<RecipeEditor onSaved={saved} onCancel={()=>setAdding(false)}/>}
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('files.error.files_unavailable')}</p>}
@@ -52,7 +52,7 @@ function Recipe({file,route,onSaved}){
       .catch(()=>{if(mounted.current&&latest.current===serial)setSaveError(true);});
   }
   function toggle(kind,index){const values=data.checks[kind];save({...data.checks,[kind]:values.includes(index)?values.filter(value=>value!==index):[...values,index]});}
-  return <section className="app-card space-y-4" data-testid="recipe-viewer"><h3 className="break-words">{file.name}</h3>
+  return <section className="app-card space-y-4" data-testid="recipe-viewer"><h2 className="break-words">{file.name}</h2>
     <Link className="underline" to={`/file?file=${file.id}`} onClick={event=>beginNavigation(`/file?file=${file.id}`,event)}>{t('gallery.file')}</Link>
     {error?<><p role="alert">{t('recipe.failed')}</p><button className="secondary-button" onClick={()=>setRetry(value=>value+1)}>{t('files.refresh')}</button></>:!data?<p role="status">{t('app.loading')}</p>:<>
       <p>{t('recipe.private')}</p>
@@ -85,7 +85,7 @@ function Editor({initial,token,onLocked,onSaved,onCancel}){
       const result=await response.json();if(mounted.current)onSaved(result.file||result);
     }catch(failure){if(mounted.current)setError(failure.message==='changed'?'recipe.changed':'recipe.saveFailed');}finally{if(mounted.current)setBusy(false);}
   }
-  return <form className="space-y-3" onSubmit={submit} data-testid="recipe-editor"><h3>{t(initial?'recipe.edit':'recipe.add')}</h3><p>{t('recipe.editorHelp')}</p>
+  return <form className="space-y-3" onSubmit={submit} data-testid="recipe-editor"><h2>{t(initial?'recipe.edit':'recipe.add')}</h2><p>{t('recipe.editorHelp')}</p>
     {!initial&&<label className="block">{t('recipe.name')}<input className="block border rounded p-2 w-full" required maxLength={230} value={name} disabled={!token||busy} onChange={event=>setName(event.target.value)}/></label>}
     <label className="block" htmlFor="recipe-source">{t('recipe.source')}</label><textarea id="recipe-source" className="block border rounded p-2 w-full min-h-64" maxLength={65536} value={text} disabled={!token||busy} onChange={event=>setText(event.target.value)}/>
     {error&&<p role="alert">{t(error)}</p>}<button className="chat-control" disabled={!token||busy}>{t('recipe.save')}</button><button type="button" className="secondary-button" disabled={busy} onClick={onCancel}>{t('files.cancel')}</button>

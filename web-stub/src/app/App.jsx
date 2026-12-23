@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { displayName } from './AppName.jsx';
 import { AppContext } from './context.js';
 import { startRouteSwitch } from './performance.js';
-import { createTranslator, resolveLanguage } from '../locales/index.js';
+import { browserLanguage, chosenLanguage, createTranslator, resolveLanguage, saveBrowserLanguage } from '../locales/index.js';
 import { loadSessionInfo } from '../../session.js';
 
 import AppLayout from './AppLayout.jsx';
@@ -35,8 +35,6 @@ const browserKey = () => window.location.pathname + window.location.search;
 export default function App() {
   const location = useLocation();
   const key = location.pathname + location.search;
-  const language = useMemo(() => resolveLanguage(), []);
-  const t = useMemo(() => createTranslator(language), [language]);
   const navigation = useRef({ target: key, generation: 0 });
   const [navigationVersion, setNavigationVersion] = useState(0);
   const completion = useRef(null);
@@ -50,6 +48,18 @@ export default function App() {
     return response.json();
   } });
   useTheme(preferences.data?.theme);
+  const [browserChoice, setBrowserChoice] = useState(browserLanguage);
+  const languageChoice = session.data?.privateNotes ? chosenLanguage(preferences.data?.language) : browserChoice;
+  const language = useMemo(() => languageChoice || resolveLanguage(), [languageChoice]);
+  const t = useMemo(() => createTranslator(language), [language]);
+  async function chooseLanguage(value) {
+    if (!session.data?.privateNotes) { saveBrowserLanguage(value); setBrowserChoice(value); return; }
+    const response = await fetch('/api/preferences/language', { method: 'PUT', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'X-Tonalli-Csrf': session.data.csrf, 'Content-Type': 'application/json' }, body: JSON.stringify({ language: value }) });
+    if (!response.ok) throw new Error('preferences_unavailable');
+    const result = await preferences.refetch();
+    if (result.error) throw result.error;
+  }
   const build = useQuery({ queryKey: ['build'], queryFn: async () => {
     const response = await fetch('/assets/ui-build.json', { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw new Error('build_metadata_unavailable');
@@ -128,7 +138,7 @@ export default function App() {
   useEffect(() => {
     if (libraryPack) { try { sessionStorage.setItem('library-pack', libraryPack); } catch {} }
   }, [libraryPack]);
-  const value = { csrf: session.data?.csrf, language, t, libraryPack, setLibraryPack, lastArticle, setLastArticle,
+  const value = { csrf: session.data?.csrf, language, languageChoice, chooseLanguage, t, libraryPack, setLibraryPack, lastArticle, setLastArticle,
     preferences: preferences.data, refreshPreferences: async () => { const result = await preferences.refetch(); if (result.error) throw result.error; },
     canGetContent: session.data?.privateContent === true,
     canManageMaps: session.data?.privateNotes === true,
@@ -147,7 +157,7 @@ export default function App() {
   return <AppContext.Provider value={value}>
     <AppLayout privateNotes={session.data?.privateNotes} privateAi={session.data?.privateAi} libraryHref={libraryHref}>
       <MusicPlayer>
-      {session.isError || build.isError ? <p role="alert">{t('app.failed')}</p> : !session.data || !build.data
+      {session.isError || build.isError ? <p role="alert">{t('app.failed')}</p> : !session.data || !build.data || preferences.isLoading
         ? <p role="status">{t('app.loading')}</p>
         : <Suspense key={location.pathname === '/notes' ? 'notes' : location.pathname === '/files' ? 'files' : location.pathname === '/chat' ? 'chat' : location.pathname === '/content' ? 'content' : 'public'} fallback={<p role="status">{t('app.loading')}</p>}>
           <Routes>

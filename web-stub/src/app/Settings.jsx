@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp, useRouteReadiness } from './context.js';
 import { androidShell } from './platform.js';
+import { nativeShell } from './AppLayout.jsx';
 import { Link, useLocation } from 'react-router-dom';
 import Tabs from '../ui/Tabs.jsx';
 import Sharing from './Sharing.jsx';
@@ -13,23 +14,29 @@ import UpdateSettings from '../features/update/UpdateSettings.jsx';
 const ModelSettings = React.lazy(() => import('../features/chat/ModelSettings.jsx'));
 
 export default function Settings() {
-  const { t, language, canManageMaps, canHostTv, canManageAi } = useApp();
+  const { t, languageChoice, chooseLanguage, canManageMaps, canHostTv, canManageAi } = useApp();
   const { markReady } = useRouteReadiness('settings');
   // Other screens link to a specific card, so /settings?tab=sharing|updates|advanced opens that tab.
+  const [languageError, setLanguageError] = React.useState(false);
   const requested = new URLSearchParams(useLocation().search).get('tab');
   React.useEffect(() => { void markReady(); }, [markReady]);
   const general = <>
-    <div className="app-card space-y-4"><h3>{t('settings.language')}</h3>
-      <p>{language === 'es' ? 'Español' : 'English'}</p><p>{t('settings.deviceLanguage')}</p>
+    <div className="app-card space-y-4"><h2>{t('settings.language')}</h2>
+      <select aria-label={t('settings.language')} data-testid="language-choice" value={languageChoice || ''}
+        onChange={event => { setLanguageError(false); chooseLanguage(event.target.value || null).catch(() => setLanguageError(true)); }}>
+        <option value="">{t('settings.languageDevice')}</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option>
+      </select>
+      {languageError && <p role="alert">{t('settings.languageFailed')}</p>}
+      {nativeShell() && <p>{t('settings.deviceLanguage')}</p>}
       <p>{t('settings.private')}</p>
     </div>
     <NotificationNotice />
     {canManageMaps && <>
-      <div className="app-card space-y-3"><h3>{t('settings.content')}</h3><p>{t('settings.contentHelp')}</p>
+      <div className="app-card space-y-3"><h2>{t('settings.content')}</h2><p>{t('settings.contentHelp')}</p>
         <div className="flex flex-wrap gap-3"><Link className="chat-control" to="/content">{t('nav.content')}</Link><Link className="secondary-button" to="/map">{t('nav.map')}</Link></div></div>
-      <div className="app-card space-y-3"><h3>{t('settings.notes')}</h3><p>{t('settings.notesHelp')}</p><Link className="secondary-button" to="/notes">{t('nav.notes')}</Link></div>
+      <div className="app-card space-y-3"><h2>{t('settings.notes')}</h2><p>{t('settings.notesHelp')}</p><Link className="secondary-button" to="/notes">{t('nav.notes')}</Link></div>
     </>}
-    <div className="app-card space-y-3"><h3>{t('settings.about')}</h3><p>{t('settings.aboutText')}</p>
+    <div className="app-card space-y-3"><h2>{t('settings.about')}</h2><p>{t('settings.aboutText')}</p>
       <a className="underline" href="/assets/project-nomad-NOTICE.txt">{t('settings.notices')}</a></div>
   </>;
   const sharing = <>
@@ -56,7 +63,7 @@ export default function Settings() {
     ...(canManageMaps ? [{ id: 'advanced', label: t('settings.tab.advanced'), content: advanced }] : []),
   ];
   return <section className="space-y-6">
-    <h2>{t('nav.settings')}</h2>
+    <h1>{t('nav.settings')}</h1>
     <Tabs tabs={tabs} label={t('settings.tabs')} initial={requested || 'general'} />
   </section>;
 }

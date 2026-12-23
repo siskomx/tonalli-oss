@@ -16,6 +16,7 @@ test.before(async()=>{
   if(path==='/api/session')return json({csrf:'tv-fixture-csrf',private_notes:true,private_tv:fixture.capability,private_content:false,private_ai:false});
   if(path==='/api/preferences')return json({theme:'light',show_maps:true,show_notes:true});
   if(path==='/api/admin')return json({configured:false});
+  if(path==='/api/admin/open')return json({token:'tv-fixture-token'});
   if(path==='/api/admin/lock')return json({});
   if(path==='/api/files')return json({files});
   if(path==='/api/music')return json({state:{revision:0,queue:{tracks:[],current:null,generation:0,seconds:0}},native:false,playlists:[]});

@@ -12,11 +12,11 @@ export default function Workshop(){
   const files=useQuery({queryKey:['managed-media',csrf],staleTime:0,refetchOnMount:'always',queryFn:async({signal})=>{const response=await fetch('/api/files',{signal,credentials:'same-origin',cache:'no-store',headers:{'X-Tonalli-Csrf':csrf}});if(!response.ok)throw Error('files_unavailable');return(await response.json()).files;}});
   const all=(files.data||[]).filter(file=>mediaCategory(file.name)==='workshop'),selected=all.find(file=>file.id===params.get('file')),rows=searchMedia(all,query);
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data&&!selected)void route.markReady({feature:'workshop'});},[files.data,files.error,selected,route]);
-  return <section className="space-y-5" data-testid="workshop-page"><h2>{t('nav.workshop')}</h2><p>{t('workshop.help')}</p>
+  return <section className="space-y-5" data-testid="workshop-page"><h1>{t('nav.workshop')}</h1><p>{t('workshop.help')}</p>
     <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('workshop.import')}</Link>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('files.error.files_unavailable')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}
-    {selected&&<section key={`${selected.id}:${selected.version}`} className="space-y-4"><h3 className="break-words">{selected.name}</h3><Link className="underline" to={`/file?file=${selected.id}`} onClick={event=>beginNavigation(`/file?file=${selected.id}`,event)}>{t('gallery.file')}</Link><Model file={selected} route={route}/></section>}
+    {selected&&<section key={`${selected.id}:${selected.version}`} className="space-y-4"><h2 className="break-words">{selected.name}</h2><Link className="underline" to={`/file?file=${selected.id}`} onClick={event=>beginNavigation(`/file?file=${selected.id}`,event)}>{t('gallery.file')}</Link><Model file={selected} route={route}/></section>}
     <Input name="workshop-search" label={t('unified.search')} type="search" maxLength={512} value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
     {!files.isPending&&!rows.length&&<p>{t('workshop.empty')}</p>}
     <ul className="space-y-3">{rows.slice(page*100,page*100+100).map(file=><li key={file.id}><Link className="underline break-words" to={mediaHref(file)} onClick={event=>beginNavigation(mediaHref(file),event)}>{file.name}</Link><p className="text-sm break-words">{file.folder}</p></li>)}</ul>

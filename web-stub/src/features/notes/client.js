@@ -64,6 +64,11 @@ export function createNotesClient(csrf, fetcher = globalThis.fetch) {
       const value = await request('/lock', { method: 'POST', ...options });
       if (value !== null) invalid();
     },
+    async created(signal) {
+      const value = await request('/status', { signal });
+      if (typeof value?.created !== 'boolean') invalid();
+      return value.created;
+    },
     list: (signal) => listing('', signal),
     search: (query, signal) => listing(`/search?${new URLSearchParams({ q: query })}`, signal),
     async add(title, body, signal) {

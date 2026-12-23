@@ -22,7 +22,7 @@ export default function Videos(){
   const show=catalog.shows.find(show=>show.key===showKey);
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data&&!selected)void route.markReady({feature:'videos',missing:!!params.get('file')});},[files.data,files.error,selected,params,route]);
   const link=id=>{const href=`/videos?${new URLSearchParams({file:id})}`;return{to:href,onClick:event=>beginNavigation(href,event)};};
-  return <section className="space-y-5" data-testid="videos-page"><h2>{t('nav.videos')}</h2><p>{t('video.help')}</p>
+  return <section className="space-y-5" data-testid="videos-page"><h1>{t('nav.videos')}</h1><p>{t('video.help')}</p>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('video.failed')}</p>}
     {params.get('file')&&!selected&&!files.isPending&&<p role="alert">{t('video.missing')}</p>}
     {selected&&<Player key={`${selected.id}:${selected.version}`} file={selected} poster={selected.poster} onReady={()=>void route.markReady({feature:'videos',selected:selected.id})}/>}
@@ -30,12 +30,12 @@ export default function Videos(){
     <Input name="video-search" label={t('unified.search')} type="search" value={query} maxLength={512} onChange={event=>{setQuery(event.target.value);setPage(0);setShowPage(0);}}/>
     <p>{t('video.coversHelp')}</p>
     {!files.isPending&&!catalog.movies.length&&!catalog.shows.length&&<p>{t('video.empty')}</p>}
-    {!!catalog.movies.length&&<section className="space-y-3"><h3>{t('video.movies')}</h3><ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {catalog.movies.slice(page*24,page*24+24).map(file=><li key={file.id} className="app-card"><Link {...link(file.id)}><Poster id={file.poster}/><h4 className="underline break-words mt-2">{file.title}</h4><p className="break-words text-sm">{file.folder}</p></Link></li>)}
+    {!!catalog.movies.length&&<section className="space-y-3"><h2>{t('video.movies')}</h2><ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {catalog.movies.slice(page*24,page*24+24).map(file=><li key={file.id} className="app-card"><Link {...link(file.id)}><Poster id={file.poster}/><h3 className="underline break-words mt-2">{file.title}</h3><p className="break-words text-sm">{file.folder}</p></Link></li>)}
     </ul>{catalog.movies.length>24&&<div className="flex gap-2"><button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(page+1)*24>=catalog.movies.length} onClick={()=>setPage(page+1)}>{t('library.next')}</button></div>}</section>}
-    {!!catalog.shows.length&&<section className="space-y-3"><h3>{t('video.shows')}</h3><ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {catalog.shows.slice(showPage*24,showPage*24+24).map(show=><li key={show.key}><button className="app-card w-full text-left" aria-pressed={showKey===show.key} onClick={()=>setShowKey(show.key)}><Poster id={show.poster}/><h4 className="underline break-words mt-2">{show.title||t('video.unnamedShow')}</h4></button></li>)}
+    {!!catalog.shows.length&&<section className="space-y-3"><h2>{t('video.shows')}</h2><ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {catalog.shows.slice(showPage*24,showPage*24+24).map(show=><li key={show.key}><button className="app-card w-full text-left" aria-pressed={showKey===show.key} onClick={()=>setShowKey(show.key)}><Poster id={show.poster}/><h3 className="underline break-words mt-2">{show.title||t('video.unnamedShow')}</h3></button></li>)}
     </ul>{catalog.shows.length>24&&<div className="flex gap-2"><button className="secondary-button" disabled={!showPage} onClick={()=>setShowPage(showPage-1)}>{t('library.previous')}</button><button className="secondary-button" disabled={(showPage+1)*24>=catalog.shows.length} onClick={()=>setShowPage(showPage+1)}>{t('library.next')}</button></div>}</section>}
-    {show&&<section className="app-card space-y-4" data-testid="show-seasons"><h3>{show.title||t('video.unnamedShow')}</h3>{show.seasons.map(season=><section key={season.number}><h4>{season.number?t('video.season',{number:season.number}):t('video.specials')}</h4><ul className="space-y-2">{season.episodes.map(episode=><li key={episode.id}><Link className="underline break-words" {...link(episode.id)}>{episode.title}</Link></li>)}</ul></section>)}</section>}
+    {show&&<section className="app-card space-y-4" data-testid="show-seasons"><h2>{show.title||t('video.unnamedShow')}</h2>{show.seasons.map(season=><section key={season.number}><h3>{season.number?t('video.season',{number:season.number}):t('video.specials')}</h3><ul className="space-y-2">{season.episodes.map(episode=><li key={episode.id}><Link className="underline break-words" {...link(episode.id)}>{episode.title}</Link></li>)}</ul></section>)}</section>}
   </section>;
 }
