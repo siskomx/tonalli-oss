@@ -13,6 +13,7 @@ param(
     [string]$MsysRoot,
     [switch]$ReuseBuilt,
     [switch]$Ai,
+    [string]$Ipa,
     [switch]$SkipAndroid,
     [switch]$SkipWindows
 )
@@ -20,6 +21,8 @@ $ErrorActionPreference = 'Stop'
 if ($Root -match '\\Users\\') { throw 'Choose a -Root outside any user profile.' }
 $repository = Split-Path $PSScriptRoot -Parent
 $links = [ordered]@{ repo = $repository; home = $env:USERPROFILE; local = $env:LOCALAPPDATA }
+# Resolve now: the working folder changes below.
+if ($Ipa) { $Ipa = (Resolve-Path -LiteralPath $Ipa).Path }
 $savedProfile = $env:USERPROFILE
 $savedLocal = $env:LOCALAPPDATA
 New-Item -ItemType Directory -Force $Root | Out-Null
@@ -37,6 +40,7 @@ try {
     if ($IdentifiersFile) { $arguments.IdentifiersFile = $IdentifiersFile }
     if ($ReuseBuilt) { $arguments.ReuseBuilt = $true }
     if ($Ai) { $arguments.Ai = $true }
+    if ($Ipa) { $arguments.Ipa = $Ipa }
     if ($SkipAndroid) { $arguments.SkipAndroid = $true }
     if ($SkipWindows) { $arguments.SkipWindows = $true }
     & (Join-Path $Root 'repo/scripts/package-release.ps1') @arguments

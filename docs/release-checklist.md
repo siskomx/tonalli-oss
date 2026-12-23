@@ -5,13 +5,27 @@ A failed line stops the release. Write down the device models you used.
 
 ## 1. Before building
 - [ ] CI and "Native test builds" are green on the commit to release.
-- [ ] Version raised in `Cargo.toml` and moved from "Unreleased" in `CHANGELOG.md`.
+- [ ] Version raised in `Cargo.toml` and the three `Cargo.lock` files, moved from "Unreleased" in
+      `CHANGELOG.md`, and notes written in `docs/releases/`.
 - [ ] `python3 scripts/check-catalog.py` prints no FAIL. (Kiwix removes old editions.)
 - [ ] Map assets refreshed: `python3 scripts/prepare-map-assets.py`.
 - [ ] The Android signing key is backed up in two places. See [signing-key.md](signing-key.md).
 
 ## 2. Build
-- [ ] `scripts/package-release-neutral.ps1` finishes, including its privacy check.
+On the Windows computer that has the signing key, on the commit to release with no local changes:
+
+- [ ] Run the "iOS spike" workflow on the same commit and unzip the `.ipa` it produces.
+- [ ] The packaging script finishes, including its privacy check. Published previews include AI, so keep `-Ai`:
+
+```powershell
+./scripts/package-release-neutral.ps1 -Ai -IdentifiersFile C:\private\identifiers.json -Ipa C:\path\Tonalli-iOS-unsigned-test.ipa
+```
+
+- [ ] The APK has the same signer as the published app. `apksigner verify --print-certs` must show
+      `3f7313563abaa944bade2009d093298e7a46c66601e9a977eb19a20bcac07a72` as the certificate SHA-256.
+      With any other value **do not publish**: nobody could update.
+
+The files are in `target/release-local-ai`.
 
 ## 3. Test each app (Android, then Windows)
 - [ ] **Update:** install the previous release, add a note, a file and a book. Install the new one over it.
@@ -29,9 +43,22 @@ A failed line stops the release. Write down the device models you used.
 - [ ] **iPhone** (if publishing the IPA): opens, reads an article, opens a note.
 
 ## 4. Publish
-- [ ] Release notes in plain English and Spanish, copied from the changelog.
+Example for `0.1.0-preview.6`. Installed apps are offered the update only after the last command.
+
+- [ ] Date set in `CHANGELOG.md`, and "Checked" in the release notes says only what was really tested.
+- [ ] Draft release made on the tested commit, then looked over and published on GitHub:
+
+```powershell
+gh release create v0.1.0-preview.6 --draft --target COMMIT --title "Tonalli preview 6" --notes-file docs/releases/0.1.0-preview.6.md (Get-ChildItem target/release-local-ai -File).FullName
+```
+
 - [ ] SHA-256 of each uploaded file matches `SHA256.json`.
-- [ ] Signed update published with `scripts/publish-update.ps1`.
+- [ ] Signed update published, after a run with `-DryRun` added looked right:
+
+```powershell
+./scripts/publish-update.ps1 -Repo siskomx/tonalli-oss -AssetsDir target\release-local-ai -Notes docs\releases\0.1.0-preview.6-update.txt
+```
+
 - [ ] On a device with the previous release, the in-app update installs.
 
 ## Result

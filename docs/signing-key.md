@@ -10,6 +10,14 @@ folder). It has a publicly known password and is easily lost.
 1. Copy `debug.keystore` to two offline places, for example two USB drives kept apart.
 2. Never commit it or send it to anyone.
 
+3. Check that you copied the right key. The SHA-256 fingerprint of the key that signed preview 5 is
+   `3f7313563abaa944bade2009d093298e7a46c66601e9a977eb19a20bcac07a72`. This shows yours (the debug password is
+   `android`); `keytool` prints it in capitals with colons:
+
+```bash
+keytool -list -v -keystore debug.keystore -storepass android
+```
+
 ## Before promoting the app: move to a permanent key
 Moving gets harder with every new user. Tonalli needs Android 14 or newer, which supports changing the key
 without uninstalling ("key rotation").
