@@ -7,6 +7,8 @@ pub mod headless;
 pub mod maps;
 #[cfg(feature = "shell")]
 pub mod media;
+#[cfg(feature = "shell")]
+pub mod language;
 pub mod navigation;
 #[cfg(all(feature = "shell", windows))]
 mod network;
