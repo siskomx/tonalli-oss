@@ -133,7 +133,11 @@ fn unauthenticated(request: &Request, path: &str, api: bool) -> Response {
             .headers()
             .get_all(header::ACCEPT)
             .iter()
-            .any(|value| value.to_str().is_ok_and(|value| value.contains("text/html")));
+            .any(|value| {
+                value
+                    .to_str()
+                    .is_ok_and(|value| value.contains("text/html"))
+            });
     if api || !reads || !landing {
         return StatusCode::UNAUTHORIZED.into_response();
     }

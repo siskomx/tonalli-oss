@@ -714,7 +714,11 @@ fn unpaired_navigation_and_probe_paths_reach_pairing_without_weakening_denials()
     let html = [("Accept", "text/html,application/xhtml+xml")];
     for path in ["/library", "/article", "/map"] {
         let reply = f.request("GET", path, &html, &[]);
-        assert_eq!((reply.status, location(&reply).as_deref()), (302, Some("/pair")), "{path}");
+        assert_eq!(
+            (reply.status, location(&reply).as_deref()),
+            (302, Some("/pair")),
+            "{path}"
+        );
     }
     let stale = [
         ("Accept", "text/html"),
@@ -725,11 +729,36 @@ fn unpaired_navigation_and_probe_paths_reach_pairing_without_weakening_denials()
 
     assert_eq!(f.request("GET", "/api/maps", &html, &[]).status, 401);
     assert_eq!(f.request("POST", "/", &html, &[]).status, 401);
-    assert_eq!(f.request("GET", "/zim/visible/C/Home", &[], &[]).status, 401);
+    assert_eq!(
+        f.request("GET", "/zim/visible/C/Home", &[], &[]).status,
+        401
+    );
     assert_eq!(f.request("GET", "/notes", &html, &[]).status, 404);
-    assert_eq!(f.request("GET", "/generate_204?x=1", &[("Cookie", "tonalli_lan_api=forged")], &[]).status, 302);
-    assert_eq!(f.request("GET", "/", &[("Host", "connectivitycheck.example")], &[]).status, 403);
-    assert_eq!(f.request("GET", "/generate_204", &[("Origin", "https://external.invalid")], &[]).status, 403);
+    assert_eq!(
+        f.request(
+            "GET",
+            "/generate_204?x=1",
+            &[("Cookie", "tonalli_lan_api=forged")],
+            &[]
+        )
+        .status,
+        302
+    );
+    assert_eq!(
+        f.request("GET", "/", &[("Host", "connectivitycheck.example")], &[])
+            .status,
+        403
+    );
+    assert_eq!(
+        f.request(
+            "GET",
+            "/generate_204",
+            &[("Origin", "https://external.invalid")],
+            &[]
+        )
+        .status,
+        403
+    );
 
     let paired = f.pair("laptop");
     assert_eq!(f.api("/api/maps", &paired).status, 200);
@@ -850,7 +879,9 @@ fn hiding_an_item_on_a_running_share_removes_it_for_paired_readers_at_once() {
     );
 
     // Hiding is removal only: repeating it or naming unknown items changes nothing else.
-    media.hide(&["nothing".into()], &["nothing".into()]).unwrap();
+    media
+        .hide(&["nothing".into()], &["nothing".into()])
+        .unwrap();
     assert_eq!(listed(&f), vec![ids[0].clone()]);
     assert!(media.hide(&[], &vec!["x".to_owned(); 1025]).is_err());
 }
