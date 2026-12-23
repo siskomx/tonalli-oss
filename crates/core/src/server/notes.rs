@@ -337,6 +337,13 @@ pub(super) async fn lock(
 fn note(note: Note) -> Value {
     json!({"id":note.id,"title":note.title,"body":note.body})
 }
+/// Whether encrypted notes were ever created here; never opens or unlocks them.
+pub(super) async fn status(State(state): State<Arc<ServerState>>) -> Response {
+    match state.data_dir.join("notes.db").try_exists() {
+        Ok(created) => axum::Json(json!({"created":created})).into_response(),
+        Err(_) => response((StatusCode::INTERNAL_SERVER_ERROR, "notes_unavailable")),
+    }
+}
 pub(super) async fn list(
     State(state): State<Arc<ServerState>>,
     Extension(admission): Extension<Admission>,

@@ -27,6 +27,7 @@ type Problem = (StatusCode, &'static str);
 const UNAVAILABLE: Problem = (StatusCode::SERVICE_UNAVAILABLE, "admin_unavailable");
 const LOCKED: Problem = (StatusCode::LOCKED, "admin_locked");
 const INVALID: Problem = (StatusCode::BAD_REQUEST, "invalid_request");
+const OPEN_MINUTES: u64 = 12 * 60;
 const CONFLICT: Problem = (StatusCode::CONFLICT, "configuration_changed");
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -36,6 +37,15 @@ pub(super) struct Preferences {
     theme: Theme,
     show_maps: bool,
     show_notes: bool,
+    // Omitted while following the device, so older versions can still read the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<Language>,
+}
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Language {
+    En,
+    Es,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +61,7 @@ impl Default for Preferences {
             theme: Theme::System,
             show_maps: true,
             show_notes: true,
+            language: None,
         }
     }
 }
@@ -216,7 +227,51 @@ pub(super) async fn preferences(State(state): State<Arc<ServerState>>) -> Respon
 pub(super) struct Secret {
     passphrase: String,
 }
-async fn authenticate(state: Arc<ServerState>, secret: Secret, setup: bool) -> Response {
+#[derive(Clone, Copy, PartialEq)]
+enum Action {
+    Setup,
+    Login,
+    Remove,
+}
+fn issue(
+    state: &ServerState,
+    session: &mut Session,
+    epoch: u64,
+    minutes: u64,
+) -> Result<Value, Problem> {
+    if epoch != state.admin.epoch.load(Ordering::Acquire) {
+        return Err(LOCKED);
+    }
+    let mut random = Zeroizing::new([0; 32]);
+    getrandom::fill(&mut random[..]).map_err(|_| UNAVAILABLE)?;
+    let token: String = random.iter().map(|b| format!("{b:02x}")).collect();
+    session.token = Some((
+        Zeroizing::new(token.clone()),
+        Instant::now() + Duration::from_secs(minutes * 60),
+        epoch,
+    ));
+    Ok(json!({"token":token}))
+}
+/// Without an Admin password this device's own app may make changes directly.
+/// Every change still needs the token; LAN visitors can never reach this route.
+pub(super) async fn open(State(state): State<Arc<ServerState>>) -> Response {
+    let epoch = state.admin.epoch.load(Ordering::Acquire);
+    work(state, move |state, session, _, document| {
+        if document.credential.is_some() {
+            return Err(LOCKED);
+        }
+        // Another open page keeps working: reuse its token instead of replacing it.
+        if let Some((token, until, held)) = &mut session.token {
+            if *held == epoch && Instant::now() < *until {
+                *until = Instant::now() + Duration::from_secs(OPEN_MINUTES * 60);
+                return Ok(json!({"token":token.as_str()}));
+            }
+        }
+        issue(state, session, epoch, OPEN_MINUTES)
+    })
+    .await
+}
+async fn authenticate(state: Arc<ServerState>, secret: Secret, action: Action) -> Response {
     let secret = Zeroizing::new(secret.passphrase);
     let epoch = state.admin.epoch.load(Ordering::Acquire);
     work(state, move |state, session, path, document| {
@@ -229,7 +284,7 @@ async fn authenticate(state: Arc<ServerState>, secret: Secret, setup: bool) -> R
         {
             return Err((StatusCode::TOO_MANY_REQUESTS, "try_again_later"));
         }
-        if setup {
+        if action == Action::Setup {
             if document.credential.is_some() {
                 return Err(CONFLICT);
             }
@@ -250,19 +305,14 @@ async fn authenticate(state: Arc<ServerState>, secret: Secret, setup: bool) -> R
         if epoch != state.admin.epoch.load(Ordering::Acquire) {
             return Err(LOCKED);
         }
-        let mut random = Zeroizing::new([0; 32]);
-        getrandom::fill(&mut random[..]).map_err(|_| UNAVAILABLE)?;
-        let token: String = random.iter().map(|b| format!("{b:02x}")).collect();
-        if setup {
+        if action == Action::Remove {
+            document.credential = None;
+        }
+        if action != Action::Login {
             save(path, document)?;
         }
-        session.token = Some((
-            Zeroizing::new(token.clone()),
-            Instant::now() + Duration::from_secs(15 * 60),
-            epoch,
-        ));
         session.retry_after = None;
-        Ok(json!({"token":token}))
+        issue(state, session, epoch, 15)
     })
     .await
 }
@@ -270,13 +320,19 @@ pub(super) async fn setup(
     State(state): State<Arc<ServerState>>,
     Json(secret): Json<Secret>,
 ) -> Response {
-    authenticate(state, secret, true).await
+    authenticate(state, secret, Action::Setup).await
 }
 pub(super) async fn login(
     State(state): State<Arc<ServerState>>,
     Json(secret): Json<Secret>,
 ) -> Response {
-    authenticate(state, secret, false).await
+    authenticate(state, secret, Action::Login).await
+}
+pub(super) async fn remove(
+    State(state): State<Arc<ServerState>>,
+    Json(secret): Json<Secret>,
+) -> Response {
+    authenticate(state, secret, Action::Remove).await
 }
 pub(super) async fn lock(State(state): State<Arc<ServerState>>) -> Json<Value> {
     state.admin.lock();
@@ -299,12 +355,31 @@ pub(super) async fn update(
         if preferences.revision != document.preferences.revision {
             return Err(CONFLICT);
         }
+        let language = document.preferences.language;
         document.preferences = preferences;
+        document.preferences.language = language;
         document.preferences.revision = document
             .preferences
             .revision
             .checked_add(1)
             .ok_or(CONFLICT)?;
+        save(path, document)?;
+        serde_json::to_value(&document.preferences).map_err(|_| UNAVAILABLE)
+    })
+    .await
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct LanguageChoice {
+    language: Option<Language>,
+}
+/// Display language only, so it needs no Admin password: people must be able to read the prompt.
+pub(super) async fn language(
+    State(state): State<Arc<ServerState>>,
+    Json(choice): Json<LanguageChoice>,
+) -> Response {
+    work(state, move |_, _, path, document| {
+        document.preferences.language = choice.language;
         save(path, document)?;
         serde_json::to_value(&document.preferences).map_err(|_| UNAVAILABLE)
     })

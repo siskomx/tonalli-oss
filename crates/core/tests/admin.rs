@@ -1515,3 +1515,110 @@ fn malformed_admin_metadata_never_becomes_a_new_setup() {
     );
     assert_eq!(fs::read(file).unwrap(), b"broken");
 }
+
+#[test]
+fn changes_need_no_password_until_one_is_set_and_it_can_be_removed() {
+    use reqwest::Method;
+    let root = tempfile::tempdir().unwrap();
+    let app = App::open(root.path());
+    let post = |path: &str| app.request(Method::POST, path);
+    let upload = |token: &str| {
+        app.request(Method::POST, "/api/files/upload?name=song.mp3")
+            .header("X-Tonalli-Admin", token)
+            .header("Content-Type", "application/octet-stream")
+            .body("synthetic")
+            .send()
+            .unwrap()
+            .status()
+            .as_u16()
+    };
+    let token = |reply: reqwest::blocking::Response| {
+        assert_eq!(reply.status(), 200);
+        let value: Value = reply.json().unwrap();
+        value["token"].as_str().unwrap().to_owned()
+    };
+    // The permission itself is still required, and still needs the private session.
+    assert_eq!(upload("guessed"), 423);
+    let url = format!("http://127.0.0.1:{}/api/admin/open", app.server.info().port);
+    assert_eq!(app.client.post(url).send().unwrap().status(), 401);
+    let open = token(post("/api/admin/open").send().unwrap());
+    assert_eq!(token(post("/api/admin/open").send().unwrap()), open);
+    assert_eq!(upload(&open), 200);
+
+    let secret = json!({"passphrase":"synthetic admin password"});
+    let set = token(post("/api/admin/setup").json(&secret).send().unwrap());
+    assert_eq!(upload(&open), 423);
+    assert_eq!(upload(&set), 200);
+    assert_eq!(post("/api/admin/open").send().unwrap().status(), 423);
+
+    let wrong = json!({"passphrase":"synthetic wrong password"});
+    let reply = post("/api/admin/remove").json(&wrong).send().unwrap();
+    assert_eq!(reply.status(), 401);
+    assert_eq!(post("/api/admin/open").send().unwrap().status(), 423);
+    std::thread::sleep(std::time::Duration::from_millis(2100));
+    let removed = token(post("/api/admin/remove").json(&secret).send().unwrap());
+    assert_eq!(upload(&removed), 200);
+    token(post("/api/admin/open").send().unwrap());
+}
+
+#[test]
+fn language_choice_persists_and_other_settings_never_overwrite_it() {
+    use reqwest::Method;
+    let root = tempfile::tempdir().unwrap();
+    let app = App::open(root.path());
+    let choose = |language: Value| {
+        app.request(Method::PUT, "/api/preferences/language")
+            .json(&json!({"language":language}))
+            .send()
+            .unwrap()
+    };
+    assert_eq!(choose(json!("fr")).status(), 422);
+    assert_eq!(choose(json!("es")).status(), 200);
+    let open: Value = app
+        .request(Method::POST, "/api/admin/open")
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    // A page loaded before the language changed must not undo it.
+    let saved: Value = app
+        .request(Method::PUT, "/api/preferences")
+        .header("X-Tonalli-Admin", open["token"].as_str().unwrap())
+        .json(&json!({"revision":0,"theme":"dark","show_maps":true,"show_notes":true}))
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(saved["language"], "es");
+    assert_eq!(saved["theme"], "dark");
+    // Following the device leaves the file readable by versions without this setting.
+    let reset: Value = choose(Value::Null).json().unwrap();
+    assert!(reset.get("language").is_none());
+    let stored = root.path().join("data/packs/private/admin.json");
+    assert!(!fs::read_to_string(stored).unwrap().contains("language"));
+}
+
+#[test]
+fn notes_status_reports_first_use_without_unlocking() {
+    use reqwest::Method;
+    let root = tempfile::tempdir().unwrap();
+    let app = App::open(root.path());
+    let created = || {
+        let value: Value = app
+            .request(Method::GET, "/api/notes/status")
+            .send()
+            .unwrap()
+            .json()
+            .unwrap();
+        value["created"].as_bool().unwrap()
+    };
+    assert!(!created());
+    let reply = app
+        .request(Method::POST, "/api/notes/create")
+        .json(&json!({"passphrase":"synthetic notes passphrase"}))
+        .send()
+        .unwrap();
+    assert!(reply.status().is_success());
+    app.request(Method::POST, "/api/notes/lock").send().unwrap();
+    assert!(created());
+}
