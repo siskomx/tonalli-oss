@@ -35,6 +35,7 @@ export default function Settings() {
       <div className="app-card space-y-3"><h2>{t('settings.content')}</h2><p>{t('settings.contentHelp')}</p>
         <div className="flex flex-wrap gap-3"><Link className="chat-control" to="/content">{t('nav.content')}</Link><Link className="secondary-button" to="/map">{t('nav.map')}</Link></div></div>
       <div className="app-card space-y-3"><h2>{t('settings.notes')}</h2><p>{t('settings.notesHelp')}</p><Link className="secondary-button" to="/notes">{t('nav.notes')}</Link></div>
+      <div className="app-card space-y-3"><h2>{t('backup.heading')}</h2><p>{t('settings.backupHelp')}</p><Link className="secondary-button" to="/files">{t('settings.backupOpen')}</Link></div>
     </>}
     <div className="app-card space-y-3"><h2>{t('settings.about')}</h2><p>{t('settings.aboutText')}</p>
       <a className="underline" href="/assets/project-nomad-NOTICE.txt">{t('settings.notices')}</a></div>

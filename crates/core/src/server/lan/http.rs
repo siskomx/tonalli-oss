@@ -221,6 +221,7 @@ fn private_path(path: &str) -> bool {
                 | "admin"
                 | "preferences"
                 | "files"
+                | "backup"
                 | "reading"
                 | "music"
                 | "video"

@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
 use tokio::io::AsyncWriteExt;
 
-fn error(error: MediaError) -> Response {
+pub(super) fn error(error: MediaError) -> Response {
     let (status, code) = match error {
         MediaError::Cancelled => (StatusCode::CONFLICT, "import_stopped"),
         MediaError::Invalid => (StatusCode::BAD_REQUEST, "invalid_file"),
@@ -33,10 +33,10 @@ fn error(error: MediaError) -> Response {
     };
     (status, Json(json!({"error":code}))).into_response()
 }
-fn locked() -> Response {
+pub(super) fn locked() -> Response {
     (StatusCode::LOCKED, Json(json!({"error":"admin_locked"}))).into_response()
 }
-fn token(headers: &HeaderMap) -> String {
+pub(super) fn token(headers: &HeaderMap) -> String {
     let mut values = headers.get_all("x-tonalli-admin").iter();
     let value = values.next().and_then(|v| v.to_str().ok()).unwrap_or("");
     if values.next().is_some() {

@@ -7,6 +7,7 @@ import { iosShell } from './platform.js';
 import { isHotspotNetwork, personalHotspotNetwork } from './hotspot.js';
 import Input from '../ui/Input.jsx';
 import { sharedSelection } from './sharing-selection.js';
+import { isBackupName } from '../features/files/backup.js';
 import {searchMedia} from '../features/library/media-catalog.js';
 import {useMusic} from '../features/music/MusicPlayer.jsx';
 
@@ -40,7 +41,7 @@ export default function Sharing() {
     finally { if (active.current) setBusy(false); }
   }
   const status = data?.status, disabled = busy || status?.busy;
-  const available=catalog?.files||[],matched=searchMedia(available,query);
+  const available=(catalog?.files||[]).filter(file=>!isBackupName(file.name)),matched=searchMedia(available,query);
   const packs = data?.packs || [];
   const { packs: sharedPacks, media: validMedia, total, shared, hidden, tooMany } = sharedSelection(packs, available, hiddenPacks, hiddenMedia);
   const sharedNowPacks = (data?.shared_packs || []).map(id => packs.find(pack => pack.id === id)).filter(Boolean);

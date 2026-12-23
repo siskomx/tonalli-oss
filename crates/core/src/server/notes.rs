@@ -20,8 +20,8 @@ use std::{
 use zeroize::Zeroizing;
 
 const MAX_BODY: usize = 1024 * 1024;
-const MAX_INPUT: usize = 4096;
-type Problem = (StatusCode, &'static str);
+pub(super) const MAX_INPUT: usize = 4096;
+pub(super) type Problem = (StatusCode, &'static str);
 const LOCKED: Problem = (StatusCode::LOCKED, "notes_locked");
 const UNAVAILABLE: Problem = (StatusCode::SERVICE_UNAVAILABLE, "notes_unavailable");
 const INVALID: Problem = (StatusCode::BAD_REQUEST, "invalid_request");
@@ -75,7 +75,7 @@ impl Vault {
             .map_err(|_| LOCKED)?;
         Ok(Admission(admission.0.wrapping_add(1)))
     }
-    fn run<T>(
+    pub(super) fn run<T>(
         &self,
         admission: Admission,
         work: impl FnOnce(&mut Option<Notes>) -> Result<T, Problem>,
@@ -119,7 +119,7 @@ impl Vault {
 fn response(error: Problem) -> Response {
     (error.0, Json(json!({"error":error.1}))).into_response()
 }
-fn error(error: NotesError) -> Problem {
+pub(super) fn error(error: NotesError) -> Problem {
     match error {
         NotesError::UnlockFailed => (StatusCode::UNAUTHORIZED, "unlock_failed"),
         NotesError::MissingKeys => (StatusCode::CONFLICT, "recovery_required"),

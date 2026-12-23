@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import Experimental from '../../ui/Experimental.jsx';
 import {useApp} from '../../app/context.js';
 import ChatMessageBubble from '../chat/ChatMessageBubble.jsx';
 import {transportsFor} from './transport.js';
@@ -19,7 +20,7 @@ export default function RadioChat({onReady}){
   useEffect(()=>{bottom.current=true;},[channel]);
   useEffect(()=>{if(scroll.current&&bottom.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[state?.messages.filter(m=>String(m.channel)===channel).at(-1)?.id,channel]);
   const connected=state?.status==='connected';const current=state?.channels.find(c=>String(c.index)===channel);
-  return <section className="space-y-4"><h2>{es?'Radio y canales':'Radio & channels'}</h2><p>{es?'Lee los canales configurados en tu radio. Conectar no cambia sus claves, canales ni configuración.':'Read the channels configured on your radio. Connecting preserves its keys, channels and configuration.'}</p>{error&&<p role="alert">{error}</p>}{state?.error&&<p role="alert">{state.error}</p>}
+  return <section className="space-y-4"><h2>{es?'Radio y canales':'Radio & channels'}</h2><Experimental /><p>{es?'Lee los canales configurados en tu radio. Conectar no cambia sus claves, canales ni configuración.':'Read the channels configured on your radio. Connecting preserves its keys, channels and configuration.'}</p>{error&&<p role="alert">{error}</p>}{state?.error&&<p role="alert">{state.error}</p>}
     {/Android/i.test(navigator.userAgent)&&<a href="/native/chat-radio" className="secondary-button">{es?'Habilitar radio en este teléfono':'Enable radio on this phone'}</a>}
     <p role="status">{connected?(es?'Conectado':'Connected'):state?.status==='connecting'?(es?'Conectando…':'Connecting…'):state?.status==='stopping'?(es?'Deteniendo…':'Stopping…'):(es?'Desconectado':'Disconnected')}</p>
     {state?.status==='connecting'||connected||state?.status==='stopping'?<button className="secondary-button" onClick={()=>void perform('/stop',{})}>{es?'Detener y liberar radio':'Stop and release radio'}</button>:<form className="app-card space-y-3" onSubmit={e=>{e.preventDefault();void perform('/connect',{transport,selector,handoff});}}>

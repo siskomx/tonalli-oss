@@ -3,6 +3,7 @@
 // Modifications: local signed content acquisition, explicit Core load/off, EN/ES;
 // no Ollama, remote service, GPU configuration or automatic model activation.
 import React, { useEffect, useState } from 'react';
+import Experimental from '../../ui/Experimental.jsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.js';
@@ -25,7 +26,7 @@ export default function ModelSettings() {
   }, [data]);
   useEffect(() => { if (data) void queryClient.invalidateQueries({ queryKey: ['session'] }); }, [data?.state, data?.model]);
   return <section className="app-card space-y-3" aria-label={t('models.title')}>
-    <h2>{t('models.title')}</h2><p>{t('models.help')}</p>
+    <h2>{t('models.title')}</h2><Experimental /><p>{t('models.help')}</p>
     {!data ? <p role="status">{t(query.isError ? 'models.unavailable' : 'app.loading')}</p> : <>
       <p role="status">{t(`models.state.${data.state}`)}</p>
       {data.model && <p>{t(data.state === 'ready' ? 'models.active' : 'models.selected', { model: data.models.find(model => model.id === data.model)?.title ?? data.model })}</p>}

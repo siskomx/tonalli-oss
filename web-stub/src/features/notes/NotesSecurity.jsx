@@ -15,7 +15,7 @@ export default function NotesSecurity({ t, busy, onExport, onChange }) {
         <option value="passphrase">{t('notes.passphrase')}</option><option value="recovery_key">{t('notes.recovery')}</option>
       </select></label>
       <label className="block">{t(kind === 'passphrase' ? 'notes.currentPassphrase' : 'notes.recovery')}<input className={input} type="password" autoComplete="off" maxLength={4096} value={credential} disabled={busy} onChange={event => setCredential(event.target.value)} /></label>
-      <label className="block">{t('notes.newPassphrase')}<input className={input} type="password" autoComplete="off" maxLength={4096} value={next} disabled={busy} onChange={event => setNext(event.target.value)} /></label>
+      <label className="block">{t('notes.newPassphrase')}<input className={input} type="password" autoComplete="off" minLength={12} maxLength={4096} value={next} disabled={busy} onChange={event => setNext(event.target.value)} /></label>
       <label className="block">{t('notes.confirmPassphrase')}<input className={input} type="password" autoComplete="off" maxLength={4096} value={repeat} disabled={busy} onChange={event => setRepeat(event.target.value)} /></label>
       {repeat && next !== repeat && <p role="status">{t('notes.mismatch')}</p>}
       <div className="flex flex-wrap gap-3">

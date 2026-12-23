@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import Experimental from '../../ui/Experimental.jsx';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useApp,useRouteReadiness} from '../../app/context.js';
@@ -12,7 +13,7 @@ export default function Workshop(){
   const files=useQuery({queryKey:['managed-media',csrf],staleTime:0,refetchOnMount:'always',queryFn:async({signal})=>{const response=await fetch('/api/files',{signal,credentials:'same-origin',cache:'no-store',headers:{'X-Tonalli-Csrf':csrf}});if(!response.ok)throw Error('files_unavailable');return(await response.json()).files;}});
   const all=(files.data||[]).filter(file=>mediaCategory(file.name)==='workshop'),selected=all.find(file=>file.id===params.get('file')),rows=searchMedia(all,query);
   useEffect(()=>{if(files.error)route.markError(files.error);else if(files.data&&!selected)void route.markReady({feature:'workshop'});},[files.data,files.error,selected,route]);
-  return <section className="space-y-5" data-testid="workshop-page"><h1>{t('nav.workshop')}</h1><p>{t('workshop.help')}</p>
+  return <section className="space-y-5" data-testid="workshop-page"><h1>{t('nav.workshop')}</h1><Experimental /><p>{t('workshop.help')}</p>
     <Link className="secondary-button" to="/files" onClick={event=>beginNavigation('/files',event)}>{t('workshop.import')}</Link>
     {files.isPending&&<p role="status">{t('app.loading')}</p>}{files.error&&<p role="alert">{t('files.error.files_unavailable')}</p>}
     {params.get('file')&&!selected&&files.data&&<p role="alert">{t('gallery.missing')}</p>}

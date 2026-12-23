@@ -47,10 +47,20 @@ pub(crate) struct Archive {
     members: HashMap<String, usize>,
 }
 #[derive(Clone)]
-struct Positioned {
+pub(crate) struct Positioned {
     source: Arc<dyn PackSource>,
     offset: u64,
     budget: u64,
+}
+impl Positioned {
+    /// Unmetered access for callers that bound what they read themselves.
+    pub(crate) fn whole(source: Arc<dyn PackSource>) -> Self {
+        Self {
+            source,
+            offset: 0,
+            budget: u64::MAX,
+        }
+    }
 }
 impl Read for Positioned {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {

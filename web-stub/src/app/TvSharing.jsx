@@ -1,5 +1,6 @@
 // Reuse the existing Sharing layout, NOMAD Input and managed-media catalog.
 import React,{useEffect,useState} from 'react';
+import Experimental from '../ui/Experimental.jsx';
 import {Link} from 'react-router-dom';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {useApp} from './context.js';
@@ -23,7 +24,7 @@ export default function TvSharing(){
   const valid=selected.filter(id=>available.some(file=>file.id===id)),matched=searchMedia(available,query);
   const act=(path,body={})=>change.mutate({path,body});
   return <section className="app-card space-y-4" data-testid="tv-sharing">
-    <h2>{t('tv.title')}</h2><p>{t('tv.help')}</p><p className="font-semibold" data-testid="tv-warning">{t('tv.warning')}</p>
+    <h2>{t('tv.title')}</h2><Experimental /><p>{t('tv.help')}</p><p className="font-semibold" data-testid="tv-warning">{t('tv.warning')}</p>
     {(data.isError||change.isError||status?.error)&&<p role="alert">{t('tv.error')}</p>}
     {!status&&!data.isError&&<p role="status">{t('app.loading')}</p>}
     {status&&<><p role="status">{t(busy?'tv.working':status.running?'tv.on':'tv.off')}</p>
