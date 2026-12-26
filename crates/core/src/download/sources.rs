@@ -10,6 +10,10 @@ const KIWIX_COPIES: [&str; 4] = [
     "https://mirrors.dotsrc.org/kiwix/zim/",
 ];
 
+/// Same paths as Hugging Face. They often forward to its servers, so they mainly help where the
+/// main address is blocked or down; ModelScope keeps its own copies and is tried before them.
+const HUGGING_FACE_MIRRORS: [&str; 2] = ["https://hf.huggingbay.xyz/", "https://hf-mirror.com/"];
+
 /// The catalog address first, then its known copies.
 pub fn sources(url: &str) -> Vec<String> {
     let mut all = vec![url.to_owned()];
@@ -22,6 +26,11 @@ pub fn sources(url: &str) -> Vec<String> {
             all.push(format!(
                 "https://modelscope.cn/models/{owner}/{repository}/resolve/master/{file}"
             ));
+            all.extend(
+                HUGGING_FACE_MIRRORS
+                    .iter()
+                    .map(|base| format!("{base}{path}")),
+            );
         }
     }
     all

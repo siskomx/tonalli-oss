@@ -33,7 +33,9 @@ encyclopedia, not first-aid advice.
 - To leave it out, delete its entry from `catalog-next.json` before signing. Nothing else shows it.
 
 ## Backup sources
-The app also knows other public copies of these files: four Kiwix addresses for books and ModelScope for AI models.
+The app also knows other public copies of these files: four Kiwix addresses for books, and ModelScope, Hugging Bay and
+hf-mirror.com for AI models. Checked on 2026-12-26: only ModelScope keeps its own copies. hf-mirror.com forwards all
+four models to Hugging Face; Hugging Bay forwards two and does not have the other two.
 They are in `crates/core/src/download/sources.rs` and need no new signature, because the size and SHA-256 must
 still match the signed catalog. A pack from a different server has no backup until that file knows about it.
 

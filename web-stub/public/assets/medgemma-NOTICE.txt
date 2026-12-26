@@ -3,7 +3,7 @@ MedGemma 2 - Notice
 HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms
 
 Tonalli does not include this model and is not made or endorsed by Google. If you choose to download it, the
-file comes from ggml-org on Hugging Face, or from its copy on ModelScope. It is a modified file: ggml-org
+file comes from ggml-org on Hugging Face, or from a mirror of it. It is a modified file: ggml-org
 converted Google's google/medgemma-2-E4B-it to the GGUF format and reduced its precision (Q4_K_M).
 Section 3.2 of the terms (Use Restrictions) applies to you and to anyone you give the model to.
 
