@@ -24,3 +24,20 @@ pub use model::{
     load_internal, load_managed, require_internal_storage, AiHandle, ModelInfo, ModelKind,
 };
 pub use rerank::{rerank, RerankHit};
+
+/// Memory a model needs before it can be loaded on this platform.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemoryRequirement {
+    /// Total memory of the device.
+    pub device_bytes: u64,
+    /// Memory that must be unused when loading.
+    pub free_bytes: u64,
+}
+
+pub fn memory_requirement(file_bytes: u64) -> Option<MemoryRequirement> {
+    memory::Policy::PLATFORM.requirement(file_bytes)
+}
+
+pub fn device_memory() -> Option<u64> {
+    memory::snapshot().ok().map(|memory| memory.total)
+}

@@ -6,7 +6,7 @@ const fields = (value, keys) => value && typeof value === 'object' && !Array.isA
 const states = new Set(['queued', 'downloading', 'verifying', 'installing', 'pausing', 'paused', 'cancelling', 'completed', 'cancelled', 'failed', 'waiting_wifi']);
 const codes = new Set(['failed', 'invalid_request', 'invalid_response', 'session', 'request_unconfirmed', 'content_unavailable', 'download_unavailable',
   'catalog_changed', 'busy', 'not_found', 'in_use', 'no_space', 'waiting_wifi', 'unsupported_kind', 'incomplete_bundle', 'source_unavailable',
-  'publication_uncertain', 'checkpoint_failed', 'io_error', 'checksum', 'network_error']);
+  'publication_uncertain', 'checkpoint_failed', 'io_error', 'checksum', 'network_error', 'terms_required']);
 
 export class ContentError extends Error {
   constructor(code) { super(`content.error.${code}`); this.code = code; }
@@ -18,6 +18,8 @@ const identity = (entryId, revision) => {
 };
 const baseEntry = value => id(value.id) && text(value.title) && ['zim', 'map', 'model'].includes(value.kind)
   && text(value.language, 35) && text(value.version, 128) && bytes(value.bytes) && value.bytes > 0;
+const memoryValid = value => fields(value, ['deviceBytes', 'freeBytes', 'thisDeviceBytes']) && bytes(value.deviceBytes)
+  && bytes(value.freeBytes) && nullable(value.thisDeviceBytes, bytes);
 const unique = items => items.every(item => item && typeof item === 'object') && new Set(items.map(item => item.id)).size === items.length;
 const jobValid = value => fields(value, ['id', 'entryId', 'state', 'downloadedBytes', 'totalBytes', 'verifiedBytes', 'errorCode'])
   && id(value.id) && id(value.entryId) && states.has(value.state) && bytes(value.downloadedBytes) && bytes(value.totalBytes)
@@ -48,8 +50,8 @@ export async function loadCatalog(csrf, signal, fetcher = fetch) {
     || typeof data.downloadAvailable !== 'boolean' || !Array.isArray(data.entries) || !Array.isArray(data.installed)
     || data.entries.length > 256 || data.installed.length > 256
     || !unique(data.entries) || !unique(data.installed)
-    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable'])
-      || !baseEntry(item) || !nullable(item.installedVersion, value => text(value, 128))
+    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable', 'memory', 'terms'])
+      || !baseEntry(item) || !nullable(item.memory, memoryValid) || ![null, 'medgemma'].includes(item.terms) || !nullable(item.installedVersion, value => text(value, 128))
       || (item.installedVersion === null ? item.installedReadable !== null : typeof item.installedReadable !== 'boolean'))
     || data.installed.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'readable']) || !baseEntry(item) || typeof item.readable !== 'boolean')) invalid();
   return data;
@@ -73,8 +75,9 @@ function jobResult(data, entryId, jobId) {
   if (!fields(data, ['job']) || !jobValid(data.job) || (entryId && data.job.entryId !== entryId) || (jobId && data.job.id !== jobId)) invalid();
   return data;
 }
-export async function startDownload(entryId, revision, csrf, signal, fetcher = fetch) {
-  return jobResult(await request('/api/content/jobs', csrf, signal, fetcher, 'POST', identity(entryId, revision)), entryId);
+export async function startDownload(entryId, revision, csrf, signal, fetcher = fetch, termsAccepted = false) {
+  return jobResult(await request('/api/content/jobs', csrf, signal, fetcher, 'POST',
+    { ...identity(entryId, revision), ...(termsAccepted ? { termsAccepted } : {}) }), entryId);
 }
 export async function controlJob(jobId, action, csrf, signal, fetcher = fetch) {
   if (!id(jobId) || !['pause', 'resume', 'cancel', 'retry'].includes(action)) throw new ContentError('invalid_request');

@@ -7,11 +7,14 @@ pub enum RamTier {
     Reference,
 }
 
+/// Below this, AI is refused where the platform policy says so.
+pub const LITE_BELOW: u64 = 13 * (1 << 30) / 2;
+
 /// Classifies RAM reported in bytes; this never decides whether the app may launch.
 pub fn tier_for(total_ram_bytes: u64) -> RamTier {
     const GIB: u64 = 1 << 30;
     match total_ram_bytes {
-        bytes if bytes < 13 * GIB / 2 => RamTier::Lite,
+        bytes if bytes < LITE_BELOW => RamTier::Lite,
         bytes if bytes < 13 * GIB => RamTier::Standard,
         _ => RamTier::Reference,
     }

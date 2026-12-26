@@ -157,6 +157,25 @@ fn text(
     Ok(true)
 }
 
+/// llama.cpp's built-in formatter does not know Gemma 4's turn markers. This is the model's own
+/// template for plain text without thinking; the tokenizer adds the opening BOS.
+pub(super) fn gemma4_prompt(messages: &[ChatMessage]) -> String {
+    let mut prompt = String::new();
+    for message in messages {
+        let role = if message.role == "assistant" {
+            "model"
+        } else {
+            "user"
+        };
+        // Callers end the current question with Qwen's switch, which means nothing here.
+        let content = message.content.trim();
+        let content = content.strip_suffix("/no_think").unwrap_or(content).trim();
+        prompt.push_str(&format!("<|turn>{role}\n{content}<turn|>\n"));
+    }
+    prompt.push_str("<|turn>model\n");
+    prompt
+}
+
 fn infer(
     resources: &Resources,
     job: &Arc<Job>,
@@ -168,17 +187,24 @@ fn infer(
         return Ok(GenerationEnd::Cancelled);
     }
     let model = &resources.native;
-    let template = model.chat_template(None).map_err(native_error)?;
-    let messages = messages
-        .iter()
-        .map(|message| {
-            LlamaChatMessage::new(message.role.clone(), message.content.clone())
-                .map_err(native_error)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let rendered = model
-        .apply_chat_template(&template, &messages, true)
-        .map_err(native_error)?;
+    let rendered = if model
+        .meta_val_str("general.architecture")
+        .is_ok_and(|name| name == "gemma4")
+    {
+        gemma4_prompt(messages)
+    } else {
+        let template = model.chat_template(None).map_err(native_error)?;
+        let messages = messages
+            .iter()
+            .map(|message| {
+                LlamaChatMessage::new(message.role.clone(), message.content.clone())
+                    .map_err(native_error)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        model
+            .apply_chat_template(&template, &messages, true)
+            .map_err(native_error)?
+    };
     if rendered.len() > 128 * 1024 {
         return Err(native_error("rendered prompt exceeds byte limit"));
     }

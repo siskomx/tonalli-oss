@@ -7,7 +7,7 @@ import Experimental from '../../ui/Experimental.jsx';
 import { useApp, useRouteReadiness } from '../../app/context.js';
 import { displayName } from '../../app/AppName.jsx';
 import ChatInterface from './ChatInterface.jsx';
-import { cancelChat, loadModel, streamChat } from './client.js';
+import { isHealthModel, cancelChat, loadModel, streamChat } from './client.js';
 import { abortActiveStream, clearStreamIfCurrent } from './stream_abort.js';
 import { loadPacks } from '../library/client.js';
 import useHistory from './useHistory.js';
@@ -155,6 +155,8 @@ export default function Chat() {
     </select></label>
     {pack && <a className="underline" href={`/library?${new URLSearchParams({ pack })}`}>{t('chat.prepareBook')}</a>}
     <p role="status">{loading ? t('chat.loadingModel') : model ? t('chat.model', { model: model.model }) : t('chat.unavailable')}</p>
+    {isHealthModel(model?.model) && <div role="note" className="rounded border border-amber-300 bg-amber-50 p-3">
+      <strong>{t('medgemma.heading')}</strong> {t('medgemma.warning')} {t('medgemma.english')}</div>}
     {error && <p role="alert">{t(error)}</p>}{notice && <p role="status">{t(notice)}</p>}
     {history.error && <p role="alert">{t(history.error)}</p>}
     {history.busy && <p role="status">{t('chat.historySaving')}</p>}

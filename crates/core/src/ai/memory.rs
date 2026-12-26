@@ -29,6 +29,41 @@ pub(super) struct Policy {
 }
 
 impl Policy {
+    // M1 estimates, not measured PSS: weights +12.5% and a bounded future context / workspace.
+    // Phone measurements still gate support.
+    fn allocation(&self, file_bytes: u64, kind: ModelKind) -> Result<Allocation, PackError> {
+        let overflow = || PackError::Mismatch("AI memory estimate overflow".into());
+        let weights = file_bytes
+            .checked_add(file_bytes.div_ceil(8))
+            .ok_or_else(overflow)?;
+        let workspace = match kind {
+            ModelKind::Generation => self.generation_workspace,
+            ModelKind::Embedding => self.embedding_workspace,
+        };
+        Ok(Allocation {
+            weights,
+            workspace,
+            total: weights.checked_add(workspace).ok_or_else(overflow)?,
+        })
+    }
+
+    /// What `reserve` will ask for, so it can be told before a large download.
+    pub fn requirement(&self, file_bytes: u64) -> Option<super::MemoryRequirement> {
+        let needed = self
+            .allocation(file_bytes, ModelKind::Generation)
+            .ok()?
+            .total;
+        let device = needed.checked_mul(2)?;
+        Some(super::MemoryRequirement {
+            device_bytes: if self.lite_refuses {
+                device.max(crate::tier::LITE_BELOW)
+            } else {
+                device
+            },
+            free_bytes: needed.checked_add(self.headroom)?,
+        })
+    }
+
     pub const STANDARD: Policy = Policy {
         lite_refuses: true,
         headroom: 1 << 30,
@@ -244,20 +279,9 @@ impl Budget {
                 "AI is unavailable on the Lite RAM tier".into(),
             ));
         }
-        // M1 estimates, not measured PSS: weights +12.5%, bounded future context /
-        // workspace, <=50% total and the platform's headroom. Phone measurements still gate support.
+        // At most half of total memory, and always keep the platform's headroom free.
         let overflow = || PackError::Mismatch("AI memory estimate overflow".into());
-        let margin = file_bytes.div_ceil(8);
-        let weights = file_bytes.checked_add(margin).ok_or_else(overflow)?;
-        let workspace = match kind {
-            ModelKind::Generation => self.policy.generation_workspace,
-            ModelKind::Embedding => self.policy.embedding_workspace,
-        };
-        let allocation = Allocation {
-            weights,
-            workspace,
-            total: weights.checked_add(workspace).ok_or_else(overflow)?,
-        };
+        let allocation = self.policy.allocation(file_bytes, kind)?;
         let total = self
             .total
             .checked_add(allocation.total)
@@ -322,6 +346,32 @@ mod tests {
             policy: Policy::IPHONE,
             ..Budget::default()
         }
+    }
+
+    #[test]
+    fn a_stated_requirement_is_exactly_what_loading_accepts() {
+        const MEDGEMMA: u64 = 5_648_984_352;
+        for policy in [Policy::STANDARD, Policy::IPHONE] {
+            for file in [428_970_080, 2_497_280_256, MEDGEMMA] {
+                let needed = policy.requirement(file).unwrap();
+                let load = |total, available| {
+                    Budget {
+                        total: 0,
+                        uncommitted: 0,
+                        policy,
+                    }
+                    .reserve(Snapshot { total, available }, file, ModelKind::Generation)
+                    .is_ok()
+                };
+                let device = needed.device_bytes.max(needed.free_bytes);
+                assert!(load(device, needed.free_bytes));
+                assert!(!load(device, needed.free_bytes - 1));
+                assert!(!load(needed.device_bytes - 1, needed.device_bytes - 1));
+            }
+        }
+        // A phone sold with 12 GB is too small and one sold with 16 GB is enough.
+        let device = Policy::STANDARD.requirement(MEDGEMMA).unwrap().device_bytes;
+        assert!(device > 12 << 30 && device < 15 << 30);
     }
 
     #[test]

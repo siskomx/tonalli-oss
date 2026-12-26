@@ -79,7 +79,7 @@ fn request_is_one_explicit_user_turn_with_safe_catalog_identity() {
     ] {
         assert!(!parse(messages, 128).valid());
     }
-    assert!(!parse(json!([{"role":"user","content":"Hi"}]), 129).valid());
+    assert!(!parse(json!([{"role":"user","content":"Hi"}]), 513).valid());
     assert!(!identifier("../model.gguf"));
 }
 

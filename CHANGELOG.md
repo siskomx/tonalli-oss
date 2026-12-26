@@ -18,6 +18,10 @@ Nothing yet.
   other public copies and continues where it stopped. Every book and model is still checked before use.
 - A setting to download over any connection, including mobile data and VPN. It is off at first.
 
+- **MedGemma 2, an optional health AI from Google** (experimental; appears once the next catalog is signed).
+  It needs a device with 16 GB of memory and asks you to accept its terms and limits first. It is not a doctor.
+- Every AI model now shows the memory it needs before you download it, and says if your device has too little.
+
 ### Changed
 - Importing files no longer needs an Admin password unless you set one.
 - A simpler, grouped menu and clearer first steps in Library, Notes and Maps.

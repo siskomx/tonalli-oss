@@ -179,7 +179,7 @@ impl ChatRequest {
     fn valid(&self) -> bool {
         identifier(&self.request_id)
             && identifier(&self.model)
-            && (1..=128).contains(&self.max_tokens)
+            && (1..=512).contains(&self.max_tokens)
             && crate::ai::validate_messages(&self.messages).is_ok()
             && self
                 .messages

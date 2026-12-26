@@ -151,6 +151,16 @@
       "bytes": 2497280256,
       "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
       "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+    },
+    {
+      "id": "medgemma-2-e4b-q4-k-m",
+      "title": "MedGemma 2 (experimental health AI)",
+      "kind": "model",
+      "language": "en",
+      "version": "2026-12-07",
+      "bytes": 5648984352,
+      "sha256": "dd1faa93f7ad4c163101340870d38a33d16d1006701290d96fc515fe5341da6f",
+      "url": "https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF/resolve/4f44cb925ca052cb7152d759c0edfcfea68a6116/medgemma-2-E4B-it-Q4_K_M.gguf"
     }
   ]
 }

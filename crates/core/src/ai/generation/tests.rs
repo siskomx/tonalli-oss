@@ -20,6 +20,69 @@ fn closed_handle_refuses_generation_without_accepting_a_sink() {
 }
 
 #[test]
+fn gemma_prompt_follows_the_models_own_turn_markers() {
+    let message = |role: &str, content: &str| ChatMessage {
+        role: role.into(),
+        content: content.into(),
+    };
+    assert_eq!(
+        worker::gemma4_prompt(&[
+            message("user", " Hello "),
+            message("assistant", "Hi."),
+            message("user", "What is a fever?\n/no_think"),
+        ]),
+        "<|turn>user\nHello<turn|>\n<|turn>model\nHi.<turn|>\n<|turn>user\nWhat is a fever?<turn|>\n<|turn>model\n"
+    );
+}
+
+#[test]
+#[ignore = "requires the verified MedGemma 2 E4B file and a device with 16 GB of memory"]
+fn real_medgemma_answers_and_recalls_an_earlier_turn() {
+    let _serial = delivery_serial();
+    let path = std::env::var("TONALLI_TEST_MEDGEMMA").unwrap();
+    let path = std::path::Path::new(&path);
+    crate::gguf::preflight(&crate::pack::PreadSource::open(path).unwrap()).unwrap();
+    let handle = super::super::load_internal(path, ModelKind::Generation).unwrap();
+    for (turns, expected) in [
+        (vec!["What is a normal body temperature in Celsius? Answer in one short sentence.\n/no_think"], "37"),
+        (vec!["¿Qué es la deshidratación? Responde en una frase.\n/no_think"], "agua"),
+        (vec!["The test word is CEDAR.", "Understood.", "Reply with just the test word stated earlier.\n/no_think"], "cedar"),
+    ] {
+        let messages = turns
+            .into_iter()
+            .enumerate()
+            .map(|(index, content)| ChatMessage {
+                role: if index % 2 == 0 { "user" } else { "assistant" }.into(),
+                content: content.into(),
+            })
+            .collect();
+        let sink = Arc::new(Recording(Mutex::new(Vec::new())));
+        generate_chat(handle.clone(), messages, 160, sink.clone()).unwrap();
+        let start = Instant::now();
+        while !matches!(sink.0.lock().unwrap().last(), Some(GenerationEvent::Finished { .. })) {
+            assert!(start.elapsed() < std::time::Duration::from_secs(300));
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let events = sink.0.lock().unwrap();
+        let text = events
+            .iter()
+            .filter_map(|event| match event {
+                GenerationEvent::Text { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect::<String>();
+        eprintln!("answer: {text}\n{:?}", events.last());
+        assert!(matches!(
+            events.last(),
+            Some(GenerationEvent::Finished { reason: GenerationEnd::Eos, error: None, .. })
+        ));
+        assert!(text.to_lowercase().contains(expected));
+        assert!(!text.contains("<|") && !text.contains("|>") && !text.starts_with("thought"));
+    }
+    handle.close().unwrap();
+}
+
+#[test]
 #[ignore = "requires verified immutable internal Qwen and actual runtime RAM admission"]
 fn real_qwen_conversation_recalls_an_earlier_user_turn() {
     let _serial = delivery_serial();
