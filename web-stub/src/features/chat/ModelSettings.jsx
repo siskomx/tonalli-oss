@@ -7,7 +7,7 @@ import Experimental from '../../ui/Experimental.jsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.js';
-import { loadModels, changeModel } from './client.js';
+import { isTranslationModel, loadModels, changeModel } from './client.js';
 import { formatBytes } from '../content/format.js';
 
 export default function ModelSettings() {
@@ -41,7 +41,7 @@ export default function ModelSettings() {
           onClick={() => mutation.mutate({ action: 'load', model: selected })}>{t('models.use')}</button>
         <button className="secondary-button" disabled={mutation.isPending || ['off', 'stopping'].includes(data.state)}
           onClick={() => mutation.mutate({ action: 'off' })}>{t('models.off')}</button>
-        {data.state === 'ready' && canUseAi && <Link className="secondary-button" to="/chat">{t('nav.chat')}</Link>}
+        {data.state === 'ready' && canUseAi && <Link className="secondary-button" to={isTranslationModel(data.model) ? '/translate' : '/chat'}>{t(isTranslationModel(data.model) ? 'nav.translate' : 'nav.chat')}</Link>}
       </div>
       {canGetContent && data.downloadAvailable && <Link to="/content">{t('models.get')}</Link>}
     </>}

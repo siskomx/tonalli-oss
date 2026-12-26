@@ -61,6 +61,26 @@ fn grounded_request_accepts_only_a_bounded_question_and_installed_pack_id() {
 }
 
 #[test]
+fn only_a_translation_model_translates_and_it_does_nothing_else() {
+    let valid = |model: &str, to: Option<&str>, pack: Option<&str>, turns: usize| {
+        let messages = (0..turns)
+            .map(|turn| json!({"role":if turn % 2 == 0 {"user"} else {"assistant"},"content":"Hola"}))
+            .collect::<Vec<_>>();
+        serde_json::from_value::<ChatRequest>(json!({"request_id":"turn","model":model,
+            "messages":messages,"max_tokens":128,"pack":pack,"translate_to":to}))
+        .unwrap()
+        .valid()
+    };
+    let model = "index-translate-2b-q4-k-m";
+    assert!(valid(model, Some("en"), None, 1));
+    assert!(!valid(model, None, None, 1));
+    assert!(!valid(model, Some("nah"), None, 1));
+    assert!(!valid(model, Some("en"), Some("book"), 1));
+    assert!(!valid(model, Some("en"), None, 3));
+    assert!(!valid("qwen3-4b-q4-k-m", Some("en"), None, 1));
+}
+
+#[test]
 fn request_is_one_explicit_user_turn_with_safe_catalog_identity() {
     let parse = |messages, max_tokens| {
         serde_json::from_value::<ChatRequest>(json!({

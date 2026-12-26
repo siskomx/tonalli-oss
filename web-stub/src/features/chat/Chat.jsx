@@ -8,7 +8,7 @@ import { useApp, useRouteReadiness } from '../../app/context.js';
 import { displayName } from '../../app/AppName.jsx';
 import ChatInterface from './ChatInterface.jsx';
 import HealthWarning, { isLightHealthModel } from '../content/HealthWarning.jsx';
-import { isHealthModel, cancelChat, loadModel, streamChat } from './client.js';
+import { isHealthModel, isTranslationModel, cancelChat, loadModel, streamChat } from './client.js';
 import { abortActiveStream, clearStreamIfCurrent } from './stream_abort.js';
 import { loadPacks } from '../library/client.js';
 import useHistory from './useHistory.js';
@@ -37,6 +37,7 @@ export default function Chat() {
     onOpen(record, restored) { sourceChosen.current = true; setMessages(restored); setPack(record.pack ?? ''); setError(null); setNotice(null); },
     onClear() { stop(false); setBusy(false); setMessages([]); setError(null); setNotice(null); } });
   const disabled = busy || history.busy;
+  const translates = isTranslationModel(model?.model);
 
   function stop(update = true) {
     const current = owned.current;
@@ -83,7 +84,7 @@ export default function Chat() {
   }, [csrf]);
 
   async function send(question) {
-    if (!model || booksLoading || owned.current || history.isBusy() || history.session && history.session.model !== model.model) return;
+    if (!model || translates || booksLoading || owned.current || history.isBusy() || history.session && history.session.model !== model.model) return;
     if (new TextEncoder().encode(question).length > (pack ? 4096 : 65536)) { setError('chat.questionTooLong'); return; }
     const id = crypto.randomUUID(), controller = new AbortController();
     const stamp = ++generation.current;
@@ -158,6 +159,7 @@ export default function Chat() {
     </select></label>
     {pack && <a className="underline" href={`/library?${new URLSearchParams({ pack })}`}>{t('chat.prepareBook')}</a>}
     <p role="status">{loading ? t('chat.loadingModel') : model ? t('chat.model', { model: model.model }) : t('chat.unavailable')}</p>
+    {translates && <p>{t('chat.translationOnly')} <Link className="underline" to="/translate">{t('nav.translate')}</Link></p>}
     {healthModel && <HealthWarning id={healthModel} t={t} />}
     {error && <p role="alert">{t(error)}</p>}{notice && <p role="status">{t(notice)}</p>}
     {history.error && <p role="alert">{t(history.error)}</p>}
@@ -167,7 +169,7 @@ export default function Chat() {
     {history.session && model?.model !== history.session.model && <p>{t('chat.loadSavedModel', { model: history.session.model })}</p>}
     {(!model || history.session && model.model !== history.session.model) && <Link className="underline" to="/settings?tab=updates">{t('models.openSettings')}</Link>}
     {!model && !loading && <button className="chat-control self-start" onClick={refresh}>{t('chat.retry')}</button>}
-    <ChatInterface messages={messages} onSendMessage={send} isLoading={busy} disabled={!model || loading || booksLoading || history.busy || Boolean(history.session && model.model !== history.session.model)}
+    <ChatInterface messages={messages} onSendMessage={send} isLoading={busy} disabled={!model || translates || loading || booksLoading || history.busy || Boolean(history.session && model.model !== history.session.model)}
       onStop={() => stop()} assistantName={displayName} t={t} />
     {healthModel && <p className={isLightHealthModel(healthModel) ? 'text-sm font-semibold text-red-900' : 'text-sm'}>
       {t(isLightHealthModel(healthModel) ? 'medgemma.light.reminder' : 'medgemma.reminder')}</p>}

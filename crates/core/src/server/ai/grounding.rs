@@ -114,7 +114,7 @@ pub(super) async fn start(
         return ([(header::CONTENT_TYPE, "text/event-stream"), (header::CACHE_CONTROL, "no-store")],
             format!("data: {}\n\n", json!({"message":{"content":""},"done":true,"done_reason":"stop","grounding":metadata}))).into_response();
     }
-    stream::start(handle, lease, messages, max_tokens, Some(grounding)).await
+    stream::start(handle, lease, messages, None, max_tokens, Some(grounding)).await
 }
 
 #[cfg(test)]

@@ -681,3 +681,67 @@ fn terminal_requires_accepted_begin_and_is_idempotent() {
     delivery::flush();
     assert_eq!(delivery::streams(), 0);
 }
+
+#[test]
+#[ignore = "requires an explicit translation model file"]
+fn real_translation_model_translates_and_only_translates() {
+    let _serial = delivery_serial();
+    let path = std::env::var("TONALLI_TEST_TRANSLATION").unwrap();
+    let path = std::path::Path::new(&path);
+    crate::gguf::preflight(&crate::pack::PreadSource::open(path).unwrap()).unwrap();
+    let handle = super::super::load_internal(path, ModelKind::Generation).unwrap();
+    for (to, text, expected) in [
+        (
+            "es",
+            "Do not take more than six tablets in 24 hours.",
+            "24 horas",
+        ),
+        (
+            "en",
+            "El arrendatario no podrá subarrendar el inmueble.",
+            "sublet",
+        ),
+        ("fr", "¿Dónde está el hospital más cercano?", "hôpital"),
+    ] {
+        let sink = Arc::new(Recording(Mutex::new(Vec::new())));
+        let message = ChatMessage {
+            role: "user".into(),
+            content: text.into(),
+        };
+        translate(
+            handle.clone(),
+            message,
+            Language::from_code(to).unwrap(),
+            256,
+            sink.clone(),
+        )
+        .unwrap();
+        let start = Instant::now();
+        while !matches!(
+            sink.0.lock().unwrap().last(),
+            Some(GenerationEvent::Finished { .. })
+        ) {
+            assert!(start.elapsed() < std::time::Duration::from_secs(300));
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let events = sink.0.lock().unwrap();
+        let answer = events
+            .iter()
+            .filter_map(|event| match event {
+                GenerationEvent::Text { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect::<String>();
+        eprintln!("answer: {answer}");
+        assert!(matches!(
+            events.last(),
+            Some(GenerationEvent::Finished {
+                reason: GenerationEnd::Eos,
+                error: None,
+                ..
+            })
+        ));
+        assert!(answer.contains(expected) && !answer.contains("think"));
+    }
+    handle.close().unwrap();
+}

@@ -17,6 +17,7 @@ const Article = lazy(() => import('../features/article/Article.jsx'));
 const MapRoute = lazy(() => import('../features/map/Map.jsx'));
 const Notes = lazy(() => import('../features/notes/Notes.jsx'));
 const Chat = lazy(() => import('../features/chat/Chat.jsx'));
+const Translate = lazy(() => import('../features/translate/Translate.jsx'));
 const Content = lazy(() => import('../features/content/Content.jsx'));
 const Files = lazy(() => import('../features/files/Files.jsx'));
 const Music = lazy(() => import('../features/music/Music.jsx'));
@@ -159,7 +160,7 @@ export default function App() {
       <MusicPlayer>
       {session.isError || build.isError ? <p role="alert">{t('app.failed')}</p> : !session.data || !build.data || preferences.isLoading
         ? <p role="status">{t('app.loading')}</p>
-        : <Suspense key={location.pathname === '/notes' ? 'notes' : location.pathname === '/files' ? 'files' : location.pathname === '/chat' ? 'chat' : location.pathname === '/content' ? 'content' : 'public'} fallback={<p role="status">{t('app.loading')}</p>}>
+        : <Suspense key={location.pathname === '/notes' ? 'notes' : location.pathname === '/files' ? 'files' : location.pathname === '/chat' ? 'chat' : location.pathname === '/translate' ? 'translate' : location.pathname === '/content' ? 'content' : 'public'} fallback={<p role="status">{t('app.loading')}</p>}>
           <Routes>
             <Route path="/" element={<Navigate replace to={libraryHref} />} />
             <Route path="/library" element={<Library />} />
@@ -182,6 +183,8 @@ export default function App() {
             <Route path="/shared" element={session.data.sharedMedia === true ? <FilePage shared/> : <Navigate replace to={libraryHref}/>} />
             <Route path="/chat" element={session.data.privateAi === true || session.data.privateAiManagement === true
               ? <Chat key={session.data.csrf} /> : <Navigate replace to={libraryHref} />} />
+            <Route path="/translate" element={session.data.privateAi === true || session.data.privateAiManagement === true
+              ? <Translate key={session.data.csrf} /> : <Navigate replace to={libraryHref} />} />
             <Route path="*" element={<Navigate replace to={`/library${location.search}`} />} />
           </Routes>
         </Suspense>}

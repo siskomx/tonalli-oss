@@ -352,7 +352,8 @@ fn private_ai_transport_is_explicit_single_turn_and_off_without_attachment() {
     for change in [
         serde_json::json!({"messages":[{"role":"system","content":"Hello"}]}),
         serde_json::json!({"messages":[{"role":"user","content":"one"},{"role":"user","content":"two"}]}),
-        serde_json::json!({"max_tokens":129}),
+        serde_json::json!({"max_tokens":513}),
+        serde_json::json!({"translate_to":"en"}),
         serde_json::json!({"max_tokens":0}),
     ] {
         let mut body = valid.clone();

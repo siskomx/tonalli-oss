@@ -171,6 +171,16 @@
       "bytes": 2489894976,
       "sha256": "b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd",
       "url": "https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf"
+    },
+    {
+      "id": "index-translate-2b-q4-k-m",
+      "title": "Index-Translate (translation AI)",
+      "kind": "model",
+      "language": "en-es",
+      "version": "2026-10-03",
+      "bytes": 1312164352,
+      "sha256": "044b313d29342bd3b2c77cbb64023ca0d209bd9b3247763f9d162767ef2d746a",
+      "url": "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/3a0eca6ce931d88d00614d427ab3ed8ff0743902/Index-Translate-2B.Q4_K_M.gguf"
     }
   ]
 }

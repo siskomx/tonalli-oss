@@ -174,6 +174,8 @@ pub(super) struct ChatRequest {
     messages: Vec<crate::ai::ChatMessage>,
     max_tokens: u32,
     pack: Option<String>,
+    /// Language code; required by translation models and refused by every other model.
+    translate_to: Option<String>,
 }
 impl ChatRequest {
     fn valid(&self) -> bool {
@@ -187,6 +189,16 @@ impl ChatRequest {
                 .map(|message| message.content.len())
                 .sum::<usize>()
                 <= 65_536 - "\n/no_think".len()
+            && match &self.translate_to {
+                Some(code) => {
+                    crate::ai::is_translation_model(&self.model)
+                        && crate::ai::Language::from_code(code).is_some()
+                        && self.pack.is_none()
+                        && self.messages.len() == 1
+                        && self.messages[0].content.len() <= 4096
+                }
+                None => !crate::ai::is_translation_model(&self.model),
+            }
             && self.pack.as_ref().is_none_or(|pack| {
                 super::PackId::new(pack.clone()).is_ok()
                     && self
@@ -197,6 +209,9 @@ impl ChatRequest {
     }
 
     fn conversation(mut self) -> Vec<crate::ai::ChatMessage> {
+        if self.translate_to.is_some() {
+            return self.messages;
+        }
         // Current explicitly attached catalog is Qwen3. Preserve the working
         // non-thinking convention on the current user turn; roles stay native.
         if let Some(message) = self.messages.last_mut() {
@@ -246,7 +261,12 @@ pub(super) async fn chat(
     if request.pack.is_some() {
         grounding::start(state.registry.clone(), handle, lease, request).await
     } else {
-        stream::start(handle, lease, request.conversation(), max_tokens, None).await
+        let translate_to = request
+            .translate_to
+            .as_deref()
+            .and_then(crate::ai::Language::from_code);
+        let messages = request.conversation();
+        stream::start(handle, lease, messages, translate_to, max_tokens, None).await
     }
 }
 

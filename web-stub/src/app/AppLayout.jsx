@@ -3,14 +3,16 @@
  * Modified for React Router, local sessions, EN/ES and native pickers; no server services or branding. */
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { IconBooks, IconDownload, IconMap, IconNotebook, IconSettings, IconMenu2, IconX, IconSun, IconFiles, IconMusic, IconMovie,IconPhoto,IconFolderShare,IconBook,IconChefHat,IconCube,IconMessages,IconRobot } from '@tabler/icons-react';
+import { IconBooks, IconDownload, IconMap, IconNotebook, IconSettings, IconMenu2, IconX, IconSun, IconFiles, IconMusic, IconMovie,IconPhoto,IconFolderShare,IconBook,IconChefHat,IconCube,IconMessages,IconRobot,IconLanguage } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { useApp } from './context.js';
+import { isTranslationModel, loadModels } from '../features/chat/client.js';
 import AppName from './AppName.jsx';
 
 export const nativeShell = () => /TonalliNative\//.test(navigator.userAgent);
 
 export default function AppLayout({ children, privateNotes, privateAi, libraryHref }) {
-  const { t, canGetContent, canBrowseShared, canUseRoom,canManageAi,beginNavigation, lastArticle, preferences,remoteLibrary } = useApp();
+  const { csrf, t, canGetContent, canBrowseShared, canUseRoom,canManageAi,beginNavigation, lastArticle, preferences,remoteLibrary } = useApp();
   const { pathname } = useLocation();
   const drawer = useRef(null);
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 900px)').matches);
@@ -20,6 +22,9 @@ export default function AppLayout({ children, privateNotes, privateAi, libraryHr
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  // Listed only once this app's catalog has a translation model to offer.
+  const models = useQuery({ queryKey: ['ai-models', csrf], queryFn: ({ signal }) => loadModels(csrf, signal), enabled: canManageAi === true, retry: false });
+  const canTranslate = models.data?.models.some(model => isTranslationModel(model.id)) === true;
   const show = (visible, ...item) => visible ? [item] : [];
   const groups = [
     ['read', [['library', libraryHref, IconBooks], ...show(privateNotes, 'reader', '/reader', IconBook),
@@ -28,7 +33,7 @@ export default function AppLayout({ children, privateNotes, privateAi, libraryHr
       ...show(privateNotes, 'gallery', '/gallery', IconPhoto)]],
     ['tools', [...show(privateNotes, 'files', '/files', IconFiles), ...show(privateNotes && preferences?.show_notes !== false, 'notes', '/notes', IconNotebook),
       ...show(privateNotes, 'cookbook', '/cookbook', IconChefHat), ...show(privateNotes, 'workshop', '/workshop', IconCube),
-      ...show(privateAi || canManageAi, 'chat', '/chat', IconRobot)]],
+      ...show(privateAi || canManageAi, 'chat', '/chat', IconRobot), ...show(canTranslate, 'translate', '/translate', IconLanguage)]],
     ['connect', [...show(canUseRoom, 'room', '/room', IconMessages), ...show(canBrowseShared, 'shared', '/shared', IconFolderShare)]],
     ['', [['settings', '/settings', IconSettings]]],
   ].filter(([, items]) => items.length);

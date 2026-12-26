@@ -73,3 +73,12 @@ test('model and cancel use authenticated no-store endpoints and exact ownership 
   assert.equal(calls[0].options.credentials, 'same-origin');
   assert.equal(calls[0].options.cache, 'no-store');
 });
+
+test('a translation request names its language and leaves room for the whole text', async () => {
+  let body;
+  await streamChat({ requestId, model: 'index-translate-2b-q4-k-m', question: 'Hola', translateTo: 'en', csrf: 'csrf', onChunk() {},
+    fetcher: async (_, options) => { body = JSON.parse(options.body); return new Response('data: {"message":{"content":"Hello"},"done":true,"done_reason":"stop"}\n\n'); } });
+  assert.equal(body.translate_to, 'en');
+  assert.equal(body.max_tokens, 512);
+  assert.equal(body.pack, undefined);
+});
