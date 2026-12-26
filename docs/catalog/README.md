@@ -32,6 +32,18 @@ encyclopedia, not first-aid advice.
   this for the countries you publish in. Do not describe it as a doctor, a diagnosis tool or medical advice.
 - To leave it out, delete its entry from `catalog-next.json` before signing. Nothing else shows it.
 
+### Lighter health models: tested and refused
+MedGemma 1.5 4B (2.5 GB, Q4_K_M from unsloth) would fit devices with 8 GB. It was run in Tonalli's engine on
+2026-12-26 with 18 health prompts in English and Spanish, and must not be added:
+
+- Asked three ways, it always gave a wrong paracetamol limit: 3 or 4 g in a single dose. The usual adult maximum is 1 g.
+- For a toddler with diarrhea it gave a salt and sugar recipe with equal spoonfuls and no amount of water.
+- After a stray dog's bite, it left out rabies in both Spanish answers.
+- It often spends the whole answer on hidden planning unless one of its tokens is blocked.
+
+MedGemma 2 E4B got the same paracetamol questions right and refused the recipe, but one of its two dog bite answers
+also left out rabies. The warning on that model has to stay. These are spot checks, not a medical evaluation.
+
 ## Backup sources
 The app also knows other public copies of these files: six Kiwix addresses for books, and five hosts for AI models. Checked on 2026-12-26:
 
