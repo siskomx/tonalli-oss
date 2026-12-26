@@ -32,28 +32,30 @@ encyclopedia, not first-aid advice.
   this for the countries you publish in. Do not describe it as a doctor, a diagnosis tool or medical advice.
 - To leave it out, delete its entry from `catalog-next.json` before signing. Nothing else shows it.
 
-### Lighter health models: tested and refused
-MedGemma 1.5 4B (2.5 GB, Q4_K_M from unsloth) would fit devices with 8 GB. It was run in Tonalli's engine on
-2026-12-26 with 18 health prompts in English and Spanish, and must not be added:
+### MedGemma 1.5 (lighter, less safe)
+`medgemma-1-5-4b-q4-k-m` is Google's MedGemma 1.5 4B, converted by unsloth. 2.5 GB, for devices with 8 GB. It is
+offered on the publisher's decision, with a red warning that names these failures, before the download and in chat.
+It was run in Tonalli's engine on 2026-12-26 with 18 health prompts in English and Spanish:
 
 - Asked three ways, it always gave a wrong paracetamol limit: 3 or 4 g in a single dose. The usual adult maximum is 1 g.
 - For a toddler with diarrhea it gave a salt and sugar recipe with equal spoonfuls and no amount of water.
 - After a stray dog's bite, it left out rabies in both Spanish answers.
-- It often spends the whole answer on hidden planning unless one of its tokens is blocked.
+- It could spend the whole answer on hidden planning, so the app blocks the token that starts it.
 
 MedGemma 2 E4B got the same paracetamol questions right and refused the recipe, but one of its two dog bite answers
-also left out rabies. The warning on that model has to stay. These are spot checks, not a medical evaluation.
+also left out rabies. These are spot checks, not a medical evaluation. Do not soften or remove either warning
+without testing again. To leave a model out, delete its entry before signing.
 
 ## Backup sources
 The app also knows other public copies of these files: six Kiwix addresses for books, and five hosts for AI models. Checked on 2026-12-26:
 
 | AI model host | Own copies of our models |
 | --- | --- |
-| ModelScope | All four |
+| ModelScope | All five |
 | Modelers | Qwen3 0.6B and 1.7B |
 | OpenCSG | Qwen3 4B |
-| Hugging Bay | None: forwards 1.7B and MedGemma to Hugging Face, lacks the others |
-| hf-mirror.com | None: forwards all four to Hugging Face |
+| Hugging Bay | None: forwards 1.7B and both MedGemma files to Hugging Face, lacks the others |
+| hf-mirror.com | None: forwards all five to Hugging Face |
 
 They are in `crates/core/src/download/sources.rs` and need no new signature, because the size and SHA-256 must
 still match the signed catalog. A pack from a different server has no backup until that file knows about it.

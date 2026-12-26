@@ -7,6 +7,7 @@ import Experimental from '../../ui/Experimental.jsx';
 import { useApp, useRouteReadiness } from '../../app/context.js';
 import { displayName } from '../../app/AppName.jsx';
 import ChatInterface from './ChatInterface.jsx';
+import HealthWarning, { isLightHealthModel } from '../content/HealthWarning.jsx';
 import { isHealthModel, cancelChat, loadModel, streamChat } from './client.js';
 import { abortActiveStream, clearStreamIfCurrent } from './stream_abort.js';
 import { loadPacks } from '../library/client.js';
@@ -142,6 +143,8 @@ export default function Chat() {
       clearStreamIfCurrent(stream, controller);
     }
   }
+  // A saved conversation keeps the warning of the model that wrote it.
+  const healthModel = [model?.model, history.session?.model].filter(isHealthModel).sort((a, b) => isLightHealthModel(b) - isLightHealthModel(a))[0];
   return <section className="chat-ui flex flex-col gap-3" aria-label={t('nav.chat')}>
     <h1 className="text-xl font-semibold">{t('nav.chat')}</h1><Experimental />
     <button type="button" className="secondary-button self-start" disabled={disabled || !messages.length}
@@ -155,8 +158,7 @@ export default function Chat() {
     </select></label>
     {pack && <a className="underline" href={`/library?${new URLSearchParams({ pack })}`}>{t('chat.prepareBook')}</a>}
     <p role="status">{loading ? t('chat.loadingModel') : model ? t('chat.model', { model: model.model }) : t('chat.unavailable')}</p>
-    {isHealthModel(model?.model) && <div role="note" className="rounded border border-amber-300 bg-amber-50 p-3">
-      <strong>{t('medgemma.heading')}</strong> {t('medgemma.warning')} {t('medgemma.english')}</div>}
+    {healthModel && <HealthWarning id={healthModel} t={t} />}
     {error && <p role="alert">{t(error)}</p>}{notice && <p role="status">{t(notice)}</p>}
     {history.error && <p role="alert">{t(history.error)}</p>}
     {history.busy && <p role="status">{t('chat.historySaving')}</p>}
@@ -167,5 +169,7 @@ export default function Chat() {
     {!model && !loading && <button className="chat-control self-start" onClick={refresh}>{t('chat.retry')}</button>}
     <ChatInterface messages={messages} onSendMessage={send} isLoading={busy} disabled={!model || loading || booksLoading || history.busy || Boolean(history.session && model.model !== history.session.model)}
       onStop={() => stop()} assistantName={displayName} t={t} />
+    {healthModel && <p className={isLightHealthModel(healthModel) ? 'text-sm font-semibold text-red-900' : 'text-sm'}>
+      {t(isLightHealthModel(healthModel) ? 'medgemma.light.reminder' : 'medgemma.reminder')}</p>}
   </section>;
 }

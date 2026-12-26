@@ -25,18 +25,24 @@ fn gemma_prompt_follows_the_models_own_turn_markers() {
         role: role.into(),
         content: content.into(),
     };
+    let messages = [
+        message("user", " Hello "),
+        message("assistant", "Hi."),
+        message("user", "What is a fever?\n/no_think"),
+    ];
     assert_eq!(
-        worker::gemma4_prompt(&[
-            message("user", " Hello "),
-            message("assistant", "Hi."),
-            message("user", "What is a fever?\n/no_think"),
-        ]),
+        worker::gemma_prompt("gemma4", &messages).unwrap(),
         "<|turn>user\nHello<turn|>\n<|turn>model\nHi.<turn|>\n<|turn>user\nWhat is a fever?<turn|>\n<|turn>model\n"
     );
+    assert_eq!(
+        worker::gemma_prompt("gemma3", &messages).unwrap(),
+        "<start_of_turn>user\nHello<end_of_turn>\n<start_of_turn>model\nHi.<end_of_turn>\n<start_of_turn>user\nWhat is a fever?<end_of_turn>\n<start_of_turn>model\n"
+    );
+    assert!(worker::gemma_prompt("qwen3", &messages).is_none());
 }
 
 #[test]
-#[ignore = "requires the verified MedGemma 2 E4B file and a device with 16 GB of memory"]
+#[ignore = "requires a verified MedGemma file: 2 E4B needs a device with 16 GB of memory, 1.5 4B needs 8 GB"]
 fn real_medgemma_answers_and_recalls_an_earlier_turn() {
     let _serial = delivery_serial();
     let path = std::env::var("TONALLI_TEST_MEDGEMMA").unwrap();
@@ -77,7 +83,7 @@ fn real_medgemma_answers_and_recalls_an_earlier_turn() {
             Some(GenerationEvent::Finished { reason: GenerationEnd::Eos, error: None, .. })
         ));
         assert!(text.to_lowercase().contains(expected));
-        assert!(!text.contains("<|") && !text.contains("|>") && !text.starts_with("thought"));
+        assert!(!text.contains("<|") && !text.contains("|>") && !text.contains("_of_turn") && !text.starts_with("thought"));
     }
     handle.close().unwrap();
 }

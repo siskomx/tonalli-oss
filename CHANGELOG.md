@@ -22,6 +22,8 @@ Nothing yet.
   It needs a device with 16 GB of memory and asks you to accept its terms and limits first. It is not a doctor.
 - **Labels for what suits your device.** Books, AI models and maps show whether they fit, using the free
   space and memory of this device. What does not fit is listed apart, with the reason.
+- **MedGemma 1.5, a lighter health AI** for devices with 8 GB (experimental; same condition). It gave dangerous
+  answers about medicine doses and children when we tried it. The app says so before the download and in chat.
 - Every AI model now shows the memory it needs before you download it, and says if your device has too little.
 
 ### Changed

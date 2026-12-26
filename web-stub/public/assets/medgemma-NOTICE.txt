@@ -1,11 +1,15 @@
-MedGemma 2 - Notice
+MedGemma 2 and MedGemma 1.5 - Notice
 
 HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms
 
-Tonalli does not include this model and is not made or endorsed by Google. If you choose to download it, the
-file comes from ggml-org on Hugging Face, or from a mirror of it. It is a modified file: ggml-org
-converted Google's google/medgemma-2-E4B-it to the GGUF format and reduced its precision (Q4_K_M).
-Section 3.2 of the terms (Use Restrictions) applies to you and to anyone you give the model to.
+Tonalli does not include these models and is not made or endorsed by Google. If you choose to download one, the
+file comes from Hugging Face, or from a mirror of it. Both are modified files, converted from Google's originals to
+the GGUF format with reduced precision (Q4_K_M):
+
+- MedGemma 2: google/medgemma-2-E4B-it, converted by ggml-org.
+- MedGemma 1.5: google/medgemma-1.5-4b-it, converted by unsloth.
+
+Section 3.2 of the terms (Use Restrictions) applies to you and to anyone you give a model to.
 
 Below are Google's terms and use policy, copied on 2026-12-26. The current versions are at
 https://developers.google.com/health-ai-developer-foundations/terms and

@@ -27,3 +27,12 @@ test('memory is compared with the exact need, not the size on the box', () => {
   expect(tooSmall({ id: 'book', memory: null })).toBe(false);
   expect(render({ id: 'book', memory: null, terms: null })).toBe('');
 });
+
+test('the lighter health model names the dangerous answers it gave, in both languages', () => {
+  const light = { ...model, id: 'medgemma-1-5-4b-q4-k-m', memory: null };
+  const english = render(light), spanish = render(light, 'es');
+  for (const text of ['dangerous answers', 'The usual maximum is 1 gram', 'small child', 'rabies', 'I will not use it for medicine doses']) expect(english).toContain(text);
+  for (const text of ['respuestas peligrosas', 'El máximo habitual es 1 gramo', 'niño pequeño', 'rabia', 'no lo usaré para dosis de medicinas']) expect(spanish).toContain(text);
+  expect(render(model)).not.toContain('dangerous answers');
+  expect(render(model)).toContain('did not mention rabies');
+});

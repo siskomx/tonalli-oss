@@ -161,6 +161,16 @@
       "bytes": 5648984352,
       "sha256": "dd1faa93f7ad4c163101340870d38a33d16d1006701290d96fc515fe5341da6f",
       "url": "https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF/resolve/4f44cb925ca052cb7152d759c0edfcfea68a6116/medgemma-2-E4B-it-Q4_K_M.gguf"
+    },
+    {
+      "id": "medgemma-1-5-4b-q4-k-m",
+      "title": "MedGemma 1.5 (lighter health AI, less accurate)",
+      "kind": "model",
+      "language": "en",
+      "version": "2026-01-14",
+      "bytes": 2489894976,
+      "sha256": "b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd",
+      "url": "https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf"
     }
   ]
 }
