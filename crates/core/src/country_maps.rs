@@ -174,6 +174,22 @@ impl CountryMaps {
         })
     }
 
+    /// Native found no connection it may use: pause and record that reason.
+    pub fn wait_for_network(&self, ticket: &Ticket) -> Result<(), PackError> {
+        self.pause_ticket(ticket)?;
+        self.update(ticket, |row| {
+            if matches!(row.state.as_str(), "pausing" | "paused") {
+                row.error = Some("waiting_wifi".into());
+            }
+            Ok(())
+        })
+    }
+
+    /// The owner chose to download over any connection, including paid mobile data.
+    pub fn any_network(&self) -> bool {
+        self.root.parent().is_some_and(crate::server::any_network)
+    }
+
     pub fn control(&self, id: &str, cancel: bool) -> Result<(), PackError> {
         self.control_attempt(id, cancel, None)
     }
@@ -296,7 +312,8 @@ impl CountryMaps {
                 "failed"
             };
             row.pending = Some(pending.into());
-            if let Err(error) = &result {
+            // A pause for lack of a connection already says so.
+            if let (Err(error), false) = (&result, row.error.as_deref() == Some("waiting_wifi")) {
                 row.error = Some(
                     match error {
                         PackError::NoSpace => "no_space",

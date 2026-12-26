@@ -1,6 +1,8 @@
-use super::{Adapter, Identity, NetworkError, WifiLease};
+use super::{Adapter, Identity, Kind, NetworkError, WifiLease};
 use windows_sys::Win32::NetworkManagement::{
-    IpHelper::{FreeMibTable, GetIfTable2, IF_TYPE_IEEE80211, MIB_IF_TABLE2},
+    IpHelper::{
+        FreeMibTable, GetIfTable2, IF_TYPE_ETHERNET_CSMACD, IF_TYPE_IEEE80211, MIB_IF_TABLE2,
+    },
     Ndis::{IfOperStatusUp, MediaConnectStateConnected},
 };
 
@@ -34,7 +36,16 @@ fn enumerate() -> Result<Vec<Adapter>, NetworkError> {
                     index: row.InterfaceIndex,
                     luid: unsafe { row.InterfaceLuid.Value },
                 },
-                ieee80211: row.Type == IF_TYPE_IEEE80211,
+                kind: match row.Type {
+                    IF_TYPE_IEEE80211 => Kind::Wifi,
+                    // Bit 0 is HardwareInterface: skips VPN and virtual-machine adapters.
+                    IF_TYPE_ETHERNET_CSMACD
+                        if row.InterfaceAndOperStatusFlags._bitfield & 1 != 0 =>
+                    {
+                        Kind::Wired
+                    }
+                    _ => Kind::Other,
+                },
                 operational: row.OperStatus == IfOperStatusUp,
                 connected: row.MediaConnectState == MediaConnectStateConnected,
             },

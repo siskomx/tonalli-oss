@@ -131,6 +131,9 @@ impl ContentDispatcher for DesktopContentDispatcher {
 
 #[cfg(windows)]
 fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
+    if jobs.any_network() {
+        return run_any_network(jobs, ticket);
+    }
     let Ok(mut run) = note_job("claim", ticket, jobs.claim(ticket)) else {
         return;
     };
@@ -139,11 +142,7 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
         Err(reason) => {
             // The ordinary Core client sees the persisted stop before HTTP. This
             // also handles cancel cleanup for an unpublished retained candidate.
-            let _ = note_job(
-                "no_wifi_pause",
-                ticket,
-                jobs.request_ticket(ticket, JobAction::Pause),
-            );
+            let _ = note_job("no_wifi_pause", ticket, jobs.wait_for_network(ticket));
             let _ = note_job(
                 "execute_stopped",
                 ticket,
@@ -182,7 +181,7 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
                     let _ = note_job(
                         "network_loss_pause",
                         &monitor_ticket,
-                        monitor_jobs.request_ticket(&monitor_ticket, JobAction::Pause),
+                        monitor_jobs.wait_for_network(&monitor_ticket),
                     );
                     monitor_lease.revoke();
                     return;
@@ -206,7 +205,7 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
         let _ = note_job(
             "post_execute_loss_pause",
             ticket,
-            jobs.request_ticket(ticket, JobAction::Pause),
+            jobs.wait_for_network(ticket),
         );
     }
     let _ = stop.send(());
@@ -240,20 +239,23 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
 #[path = "downloads_tests.rs"]
 mod tests;
 
-/// iPhone: downloads are Wi-Fi only like Windows. Without a Wi-Fi lease the job is paused for the user
+/// iPhone: Wi-Fi or a cable, like Windows. Without one the job is paused with that reason for the user
 /// to resume; while it runs, losing Wi-Fi requests the same pause, which Core reads between chunks.
 #[cfg(target_os = "ios")]
 fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
+    if jobs.any_network() {
+        return run_any_network(jobs, ticket);
+    }
     let Ok(mut run) = note_job("claim", ticket, jobs.claim(ticket)) else {
         return;
     };
     if !crate::sharing::wifi_available() {
+        let _ = note_job("no_wifi_pause", ticket, jobs.wait_for_network(ticket));
         let _ = note_job(
-            "no_wifi_pause",
+            "execute_stopped",
             ticket,
-            jobs.request_ticket(ticket, JobAction::Pause),
+            jobs.execute(&mut run, |_| Ok(())),
         );
-        let _ = note_job("execute_stopped", ticket, jobs.execute(&mut run, |_| Ok(())));
         let _ = note_job("finish", ticket, jobs.finish_exited(&mut run));
         return;
     }
@@ -271,7 +273,7 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
                     let _ = note_job(
                         "network_loss_pause",
                         &monitor_ticket,
-                        monitor_jobs.request_ticket(&monitor_ticket, JobAction::Pause),
+                        monitor_jobs.wait_for_network(&monitor_ticket),
                     );
                     return;
                 }
@@ -292,9 +294,13 @@ fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
     let _ = note_job("finish", ticket, jobs.finish_exited(&mut run));
 }
 
-/// Other platforms use Core's ordinary HTTPS client.
 #[cfg(not(any(windows, target_os = "ios")))]
 fn run(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
+    run_any_network(jobs, ticket);
+}
+
+/// Core's ordinary HTTPS client over whatever connection the system uses.
+fn run_any_network(jobs: &Arc<ContentJobs>, ticket: &JobTicket) {
     if let Ok(mut run) = note_job("claim", ticket, jobs.claim(ticket)) {
         let _ = note_job("execute", ticket, jobs.execute(&mut run, |_| Ok(())));
         let _ = note_job("finish", ticket, jobs.finish_exited(&mut run));

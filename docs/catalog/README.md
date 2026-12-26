@@ -18,6 +18,11 @@ other new packs have not been opened yet. There is no
 dedicated first-aid pack: none in Spanish was found in the Kiwix folders checked, and the medical pack is an
 encyclopedia, not first-aid advice.
 
+## Backup sources
+The app also knows other public copies of these files: four Kiwix addresses for books and ModelScope for AI models.
+They are in `crates/core/src/download/sources.rs` and need no new signature, because the size and SHA-256 must
+still match the signed catalog. A pack from a different server has no backup until that file knows about it.
+
 ## Put it in the app
 The app only accepts a catalog signed with the publisher's private key, which is not in this repository.
 

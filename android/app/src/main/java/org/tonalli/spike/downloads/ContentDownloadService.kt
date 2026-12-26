@@ -10,7 +10,6 @@ import android.app.job.JobService
 import android.app.job.JobScheduler
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.Executors
@@ -19,7 +18,7 @@ import org.tonalli.spike.MainActivity
 import org.tonalli.spike.R
 import uniffi.tonalli_core.*
 
-/** Dedicated process: binding the selected Wi-Fi never reroutes the UI or local sharing. */
+/** Dedicated process: binding the selected network never reroutes the UI or local sharing. */
 class ContentDownloadService : JobService() {
     private class Task(val params: JobParameters, val ticket: ContentTicket) {
         val stopped = AtomicBoolean(false)
@@ -63,10 +62,9 @@ class ContentDownloadService : JobService() {
             if (task.stopped.get()) contentRequestStop(owner, task.ticket, ContentControl.PAUSE)
             if (contentRunNeedsNetwork(run)) {
                 val network = task.params.network
-                val capabilities = network?.let(connectivity::getNetworkCapabilities)
-                if (network == null || capabilities == null || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) || !connectivity.bindProcessToNetwork(network)) {
-                    contentRequestStop(owner, task.ticket, ContentControl.PAUSE)
+                if (network == null || !DownloadNetwork.allows(connectivity.getNetworkCapabilities(network), contentAnyNetwork(owner)) ||
+                    !connectivity.bindProcessToNetwork(network)) {
+                    contentWaitForNetwork(owner, task.ticket)
                 } else { bound = true }
             }
             if (bound) contentExecute(run) else contentExecuteStop(run)
@@ -93,9 +91,12 @@ class ContentDownloadService : JobService() {
         val ticket = NativeContent.ticket(params.extras) ?: return false
         val task = tasks[key(ticket)] ?: return false
         if (params.jobId != NativeContent.JOB_ID || !NativeContent.same(task.ticket, ticket)) return false
+        val lostNetwork = params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY
         task.stopped.set(true)
         control.execute { synchronized(task.lock) {
-            task.owner?.let { owner -> try { contentRequestStop(owner, task.ticket, ContentControl.PAUSE) } catch (_: ContentException) { } }
+            task.owner?.let { owner -> try {
+                if (lostNetwork) contentWaitForNetwork(owner, task.ticket) else contentRequestStop(owner, task.ticket, ContentControl.PAUSE)
+            } catch (_: ContentException) { } }
         } }
         return false // Explicit in-app Resume; never automatically dispatch a new attempt.
     }

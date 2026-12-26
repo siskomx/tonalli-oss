@@ -1599,6 +1599,45 @@ fn language_choice_persists_and_other_settings_never_overwrite_it() {
 }
 
 #[test]
+fn any_network_is_off_until_chosen_and_an_admin_password_protects_it() {
+    use reqwest::Method;
+    let root = tempfile::tempdir().unwrap();
+    let app = App::open(root.path());
+    let stored = root.path().join("data/packs/private/admin.json");
+    let maps = tonalli_core::country_maps::CountryMaps::open(root.path().join("data/country-maps"))
+        .unwrap();
+    let choose = |token: &str, any: bool| {
+        app.request(Method::PUT, "/api/preferences/network")
+            .header("X-Tonalli-Admin", token)
+            .json(&json!({"any_network":any}))
+            .send()
+            .unwrap()
+    };
+    let post = |path: &str, body: Value| -> Value {
+        app.request(Method::POST, path)
+            .json(&body)
+            .send()
+            .unwrap()
+            .json()
+            .unwrap()
+    };
+    assert!(!maps.any_network());
+    let open = post("/api/admin/open", json!({}));
+    assert_eq!(choose(open["token"].as_str().unwrap(), true).status(), 200);
+    assert!(maps.any_network());
+    // Turning it off leaves the file readable by versions without this setting.
+    assert_eq!(choose(open["token"].as_str().unwrap(), false).status(), 200);
+    assert!(!maps.any_network());
+    assert!(!fs::read_to_string(stored).unwrap().contains("any_network"));
+    post(
+        "/api/admin/setup",
+        json!({"passphrase":"a long admin password"}),
+    );
+    assert_eq!(choose("", true).status(), 423);
+    assert!(!maps.any_network());
+}
+
+#[test]
 fn notes_status_reports_first_use_without_unlocking() {
     use reqwest::Method;
     let root = tempfile::tempdir().unwrap();

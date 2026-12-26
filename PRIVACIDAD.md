@@ -18,9 +18,9 @@ Solo cuando tú lo pides:
 
 | Tú haces esto | Tonalli se conecta a |
 | --- | --- |
-| Descargar un libro del catálogo | El servidor de Kiwix `ftp.nluug.nl` |
-| Descargar un modelo de IA | `huggingface.co` y sus servidores de descarga |
-| Descargar el mapa de un país | `build-metadata.protomaps.dev` y `build.protomaps.com` |
+| Descargar un libro del catálogo | El servidor de Kiwix `ftp.nluug.nl`. Si falla: `download.kiwix.org` y los servidores que elija, `mirror.accum.se`, `ftp.fau.de`, `mirrors.dotsrc.org` |
+| Descargar un modelo de IA | `huggingface.co` y sus servidores de descarga. Si falla: `modelscope.cn` (en China) y sus servidores de descarga |
+| Descargar el mapa de un país | `build-metadata.protomaps.dev` y `build.protomaps.com`. Si fallan: `data.source.coop` |
 | Activar **Buscar actualizaciones** (desactivado al principio) | GitHub, en la dirección que escribiste |
 | Conectarte a un servidor de chat | La dirección que escribiste |
 

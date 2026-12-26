@@ -100,6 +100,20 @@ fn preexecution_pause_cannot_hide_an_unflushable_owned_stage() {
 }
 
 #[test]
+fn a_job_without_a_permitted_connection_says_why_until_it_is_resumed() {
+    let f = fixture(body("benign-v1.zim"), false);
+    let job = f.jobs.start("test-en", 2).unwrap();
+    let mut run = f.jobs.claim(&job.ticket).unwrap();
+    f.jobs.wait_for_network(&job.ticket).unwrap();
+    f.jobs.execute(&mut run, |_| Ok(())).unwrap();
+    let paused = f.jobs.finish_exited(&mut run).unwrap();
+    assert_eq!(paused.state, JobState::Paused);
+    assert_eq!(paused.error_code.as_deref(), Some("waiting_wifi"));
+    let resumed = f.jobs.request(&job.job.id, JobAction::Resume).unwrap();
+    assert_eq!(resumed.job.error_code, None);
+}
+
+#[test]
 fn native_supplied_client_uses_same_cached_execution_and_terminal_proof() {
     let f = fixture(body("benign-v1.zim"), false);
     let job = f.jobs.start("test-en", 2).unwrap();

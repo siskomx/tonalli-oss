@@ -9,7 +9,6 @@ import android.app.job.JobParameters
 import android.app.job.JobService
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.Executors
@@ -18,7 +17,7 @@ import org.tonalli.spike.MainActivity
 import org.tonalli.spike.R
 import uniffi.tonalli_core.*
 
-/** Map UIDT has its own process; Wi-Fi routing cannot affect the reader or other workers. */
+/** Map UIDT has its own process; network routing cannot affect the reader or other workers. */
 class MapDownloadService : JobService() {
     private class Task(val params: JobParameters, val ticket: MapTicket) {
         val stopped = AtomicBoolean(false)
@@ -55,10 +54,9 @@ class MapDownloadService : JobService() {
             run = mapsClaim(owner, task.ticket)
             if (task.stopped.get()) mapsPause(owner, task.ticket)
             val network = task.params.network
-            val capabilities = network?.let(connectivity::getNetworkCapabilities)
-            bound = !task.stopped.get() && network != null && capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && connectivity.bindProcessToNetwork(network)
-            if (bound) mapsExecute(run) else mapsPause(owner, task.ticket)
+            bound = !task.stopped.get() && network != null &&
+                DownloadNetwork.allows(connectivity.getNetworkCapabilities(network), mapsAnyNetwork(owner)) && connectivity.bindProcessToNetwork(network)
+            if (bound) mapsExecute(run) else if (task.stopped.get()) mapsPause(owner, task.ticket) else mapsWaitForNetwork(owner, task.ticket)
         } catch (_: Exception) { /* Core owns the persisted result. */ }
         finally {
             if (bound) unbound = try { connectivity.bindProcessToNetwork(null) } catch (_: Exception) { false }
@@ -75,16 +73,16 @@ class MapDownloadService : JobService() {
             }
         }
     }
-    private fun stop(task: Task) {
+    private fun stop(task: Task, lostNetwork: Boolean = false) {
         task.stopped.set(true)
-        control.execute { synchronized(task.lock) { task.owner?.let { try { mapsPause(it, task.ticket) } catch (_: PackException) { } } } }
+        control.execute { synchronized(task.lock) { task.owner?.let { try { if (lostNetwork) mapsWaitForNetwork(it, task.ticket) else mapsPause(it, task.ticket) } catch (_: PackException) { } } } }
     }
     override fun onStopJob(params: JobParameters): Boolean {
-        NativeMaps.ticket(params.extras)?.let { tasks[key(it)]?.let(::stop) }
+        NativeMaps.ticket(params.extras)?.let { tasks[key(it)]?.let { task -> stop(task, params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY) } }
         return false
     }
     override fun onDestroy() {
-        tasks.values.forEach(::stop)
+        tasks.values.forEach { stop(it) }
         worker.shutdown(); control.shutdown(); super.onDestroy()
     }
 }

@@ -264,6 +264,23 @@ pub fn content_request_stop(
     })
 }
 
+/// No permitted connection: pause and record the reason shown to the reader.
+#[uniffi::export]
+pub fn content_wait_for_network(
+    owner: Arc<ContentHandle>,
+    ticket: ContentTicket,
+) -> Result<(), ContentError> {
+    boundary(|| {
+        owner.jobs.wait_for_network(&ticket.into())?;
+        Ok(())
+    })
+}
+
+#[uniffi::export]
+pub fn content_any_network(owner: Arc<ContentHandle>) -> bool {
+    boundary(|| Ok(owner.jobs.any_network())).unwrap_or(false)
+}
+
 #[uniffi::export]
 pub fn content_run_needs_network(handle: Arc<ContentRunHandle>) -> Result<bool, ContentError> {
     boundary(|| {

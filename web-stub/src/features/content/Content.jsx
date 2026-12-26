@@ -91,7 +91,8 @@ export default function Content() {
   </>;
   const downloadsPanel = <div className="space-y-3"><h2 className="font-semibold">{t('content.downloads')}</h2>
       {downloads.error && <p role="alert">{t(errorKey(downloads.error.code, t))}</p>}
-      {!downloads.data && !downloads.error ? <p role="status">{t('app.loading')}</p> : <ActiveDownloads jobs={jobs} titles={titles} busy={busy} t={t} language={language}
+      {!downloads.data && !downloads.error ? <p role="status">{t('app.loading')}</p> : <ActiveDownloads jobs={jobs} titles={titles}
+          networkLink={<Link className="underline" to="/settings?tab=updates">{t('content.networkSettings')}</Link>} busy={busy} t={t} language={language}
         onAction={(id, action) => run(signal => controlJob(id, action, csrf, signal))} />}
       {downloads.data && jobs.length === 0 && <p>{t('content.jobsEmpty')}</p>}
       <button type="button" className="chat-control" disabled={busy} onClick={() => downloads.invalidate()}>{t('content.refresh')}</button>

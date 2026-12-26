@@ -2,6 +2,7 @@
 // Copyright 2024-2026 Crosstalk Solutions LLC.
 // Changes: one native-owned country job, EN/ES, standalone preflight and job controls.
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { IconCheck } from '@tabler/icons-react';
 import classNames from '../../ui/classNames.js';
 import { useApp } from '../../app/context.js';
@@ -82,6 +83,7 @@ export default function CountryPicker({ onInstalled }) {
     {row && <p role="status" className="my-2">{t(`map.job.${row.state}`)}{row.downloadBytes > 0 && ` · ${formatBytes(row.downloadBytes)}`}</p>}
     {row?.state === 'downloading' && <><progress aria-label={t('map.progress')} value={row.completedBytes} max={Math.max(row.downloadBytes,row.completedBytes,1)} /><span className="ml-2">{formatBytes(row.completedBytes)}</span></>}
     {row?.error && (row.state === 'failed' || row.error === 'waiting_wifi') && <p role="status">{t(`map.error.${row.error}`)}</p>}
+    {(row?.state === 'queued' || row?.error === 'waiting_wifi') && <p className="text-sm"><Link className="underline" to="/settings?tab=updates">{t('content.networkSettings')}</Link></p>}
     {error && <p role="alert">{t(error === 'session' ? 'content.error.session' : 'map.error.failed')}</p>}
     <div className="my-3 flex flex-wrap gap-3">
       <button disabled={busy} onClick={() => action(true)} className="rounded border px-3 py-2">{t('map.checkSize')}</button>

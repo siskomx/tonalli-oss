@@ -101,13 +101,26 @@ pub fn maps_pause(owner: Arc<MapsHandle>, ticket: MapTicket) -> Result<(), PackE
     })
 }
 #[uniffi::export]
+pub fn maps_wait_for_network(owner: Arc<MapsHandle>, ticket: MapTicket) -> Result<(), PackError> {
+    super::pack_boundary(|| {
+        owner.maps.wait_for_network(&Ticket {
+            id: ticket.id,
+            epoch: ticket.epoch,
+        })
+    })
+}
+#[uniffi::export]
+pub fn maps_any_network(owner: Arc<MapsHandle>) -> bool {
+    super::pack_boundary(|| Ok(owner.maps.any_network())).unwrap_or(false)
+}
+#[uniffi::export]
 pub fn maps_execute(handle: Arc<MapRunHandle>) -> Result<(), PackError> {
     super::pack_boundary(|| {
         let run = handle
             .run
             .lock()
             .map_err(|_| PackError::Corrupt("Map run lock".into()))?;
-        // Called only by the dedicated UIDT process after native Wi-Fi binding.
+        // Called only by the dedicated UIDT process after native network binding.
         let client = reqwest::blocking::Client::builder()
             .https_only(true)
             .connect_timeout(Duration::from_secs(15))

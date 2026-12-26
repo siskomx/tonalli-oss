@@ -1,5 +1,6 @@
 //! Owned loopback app host with authenticated installed-pack range access.
 mod admin;
+pub(crate) use admin::any_network;
 #[cfg(feature = "ai")]
 mod ai;
 mod assets;
@@ -816,6 +817,10 @@ fn router(state: Arc<ServerState>) -> Router {
         .route(
             "/api/preferences/language",
             axum::routing::put(admin::language).layer(axum::extract::DefaultBodyLimit::max(256)),
+        )
+        .route(
+            "/api/preferences/network",
+            axum::routing::put(admin::network).layer(axum::extract::DefaultBodyLimit::max(256)),
         )
         .route(
             "/api/room",

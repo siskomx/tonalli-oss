@@ -94,13 +94,18 @@ impl CountryMaps {
     }
 }
 
+const SECOND_COPY: &str = "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles";
+
 fn valid_snapshot(source: &Snapshot) -> bool {
-    let Some(key) = source.url.strip_prefix("https://build.protomaps.com/") else {
-        return false;
-    };
-    key.len() == 16
-        && key.ends_with(".pmtiles")
-        && key.as_bytes()[..8].iter().all(u8::is_ascii_digit)
+    let daily = source
+        .url
+        .strip_prefix("https://build.protomaps.com/")
+        .is_some_and(|key| {
+            key.len() == 16
+                && key.ends_with(".pmtiles")
+                && key.as_bytes()[..8].iter().all(u8::is_ascii_digit)
+        });
+    (daily || source.url == SECOND_COPY)
         && source.size >= 127
         && source.etag.len() >= 3
         && source.etag.len() < 256
@@ -108,7 +113,14 @@ fn valid_snapshot(source: &Snapshot) -> bool {
         && source.etag.ends_with('"')
 }
 
+/// The daily build first, then the publisher's own second copy, which is updated less often.
 pub(super) fn snapshot(client: &reqwest::blocking::Client) -> Result<Snapshot, PackError> {
+    daily_url(client)
+        .and_then(|url| probe(client, url))
+        .or_else(|error| probe(client, SECOND_COPY.into()).map_err(|_| error))
+}
+
+fn daily_url(client: &reqwest::blocking::Client) -> Result<String, PackError> {
     // Publisher metadata supplies the dated immutable source; web callers cannot supply URLs.
     let response = client
         .get("https://build-metadata.protomaps.dev/builds.json")
@@ -141,7 +153,11 @@ pub(super) fn snapshot(client: &reqwest::blocking::Client) -> Result<Snapshot, P
                 && key.as_bytes()[..8].iter().all(u8::is_ascii_digit)
         })
         .ok_or_else(|| PackError::NotFound("Compatible map source".into()))?;
-    let url = format!("https://build.protomaps.com/{key}");
+    Ok(format!("https://build.protomaps.com/{key}"))
+}
+
+fn probe(client: &reqwest::blocking::Client, url: String) -> Result<Snapshot, PackError> {
+    use std::io::Read;
     let mut response = client
         .get(&url)
         .header("User-Agent", "Tonalli/0.1")

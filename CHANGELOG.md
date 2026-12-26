@@ -14,6 +14,9 @@ Nothing yet.
 - Choose the app language in Settings, separately from the device.
 - Windows menus and the page for connecting another device are in English and Spanish.
 - Privacy policy, security model and release checklist.
+- **Backup sources for downloads.** If the usual server for a book, AI model or map fails, Tonalli tries
+  other public copies and continues where it stopped. Every book and model is still checked before use.
+- A setting to download over any connection, including mobile data and VPN. It is off at first.
 
 ### Changed
 - Importing files no longer needs an Admin password unless you set one.
@@ -24,6 +27,8 @@ Nothing yet.
 - The Android app is no longer a debuggable build.
 
 ### Fixed
+- Books, maps and AI models now also download over a network cable, not only Wi-Fi.
+- A download that stops because there is no Wi-Fi or cable now says so, instead of only showing Paused.
 - Search finds article titles whatever their capital letters.
 - One busy connected device no longer uses up the request limit of the others.
 - Invalid text from a radio no longer ends the radio session.

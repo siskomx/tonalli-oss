@@ -61,11 +61,14 @@ impl MapDispatcher for DesktopMapDispatcher {
 }
 #[cfg(windows)]
 fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
+    if maps.any_network() {
+        return run_any_network(maps, ticket);
+    }
     let Ok(run) = maps.claim(ticket.clone()) else {
         return;
     };
     let Ok((lease, client)) = crate::network::client() else {
-        let _ = maps.pause_ticket(ticket);
+        let _ = maps.wait_for_network(ticket);
         let _ = maps.finish(run);
         return;
     };
@@ -86,7 +89,7 @@ fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
                 .is_some_and(|row| matches!(row.state.as_str(), "pausing" | "cancelling"));
             if stop || monitor_lease.observe_native().is_err() {
                 if !stop {
-                    let _ = monitor_maps.pause_ticket(&monitor_ticket);
+                    let _ = monitor_maps.wait_for_network(&monitor_ticket);
                 }
                 monitor_lease.revoke();
                 return;
@@ -95,7 +98,7 @@ fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
     });
     let _ = maps.execute(&run, &client);
     if lease.observe_native().is_err() {
-        let _ = maps.pause_ticket(ticket);
+        let _ = maps.wait_for_network(ticket);
     }
     let _ = stop.send(());
     let _ = monitor.join();
@@ -105,16 +108,19 @@ fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
         let _ = maps.finish(run);
     }
 }
-/// iPhone: Wi-Fi only like Windows. No Wi-Fi pauses the job; losing it while running requests the same
+/// iPhone: Wi-Fi or a cable, like Windows. Having neither pauses the job; losing it while running requests the same
 /// pause, which the extractor reads from the job state as it goes.
 #[cfg(not(windows))]
 fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
+    if maps.any_network() {
+        return run_any_network(maps, ticket);
+    }
     let Ok(run) = maps.claim(ticket.clone()) else {
         let _ = maps.rejected(ticket);
         return;
     };
     if !crate::sharing::wifi_available() {
-        let _ = maps.pause_ticket(ticket);
+        let _ = maps.wait_for_network(ticket);
         let _ = maps.finish(run);
         return;
     }
@@ -127,7 +133,7 @@ fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
             Err(std::sync::mpsc::RecvTimeoutError::Timeout)
         ) {
             if !crate::sharing::wifi_available() {
-                let _ = monitor_maps.pause_ticket(&monitor_ticket);
+                let _ = monitor_maps.wait_for_network(&monitor_ticket);
                 return;
             }
         }
@@ -135,5 +141,15 @@ fn run(maps: &Arc<CountryMaps>, ticket: &Ticket) {
     let _ = maps.execute_with_default_client(&run);
     let _ = stop.send(());
     let _ = monitor.join();
+    let _ = maps.finish(run);
+}
+
+/// The owner allowed any connection, so use whatever the system uses.
+fn run_any_network(maps: &Arc<CountryMaps>, ticket: &Ticket) {
+    let Ok(run) = maps.claim(ticket.clone()) else {
+        let _ = maps.rejected(ticket);
+        return;
+    };
+    let _ = maps.execute_with_default_client(&run);
     let _ = maps.finish(run);
 }
