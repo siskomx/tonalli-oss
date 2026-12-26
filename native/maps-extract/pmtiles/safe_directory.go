@@ -10,7 +10,10 @@ import (
 )
 
 const maxDirectoryBytes = 8 << 20
-const maxExtractEntries = 500000
+const maxDirectoryEntries = 500000
+
+// Mexico at full detail has 1.66 million entries and peaks at about 172 MB. Larger regions stay refused.
+const maxExtractEntries = 2000000
 
 func safeEntries(data []byte, compression Compression) ([]EntryV3, error) {
 	if len(data) > maxDirectoryBytes {
@@ -35,7 +38,7 @@ func safeEntries(data []byte, compression Compression) ([]EntryV3, error) {
 	}
 	reader := bytes.NewReader(data)
 	count, err := binary.ReadUvarint(reader)
-	if err != nil || count > maxExtractEntries || count > uint64(reader.Len()/4) {
+	if err != nil || count > maxDirectoryEntries || count > uint64(reader.Len()/4) {
 		return nil, fmt.Errorf("invalid map directory count")
 	}
 	entries := make([]EntryV3, int(count))

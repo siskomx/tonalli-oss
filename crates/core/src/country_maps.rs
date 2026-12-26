@@ -2,6 +2,7 @@
 mod cleanup;
 mod extract;
 mod imports;
+mod options;
 mod ranges;
 mod store;
 pub use imports::ImportedMap;
@@ -101,7 +102,7 @@ impl CountryMaps {
     }
 
     pub fn prepare(&self, id: &str, zoom: u8, estimate: bool) -> Result<Ticket, PackError> {
-        if !country(id) || !matches!(zoom, 8 | 12 | 15) {
+        if !options::offered(id, zoom) {
             return Err(PackError::Mismatch("Unsupported country or detail".into()));
         }
         let worker = store::lock(&self.root.join("worker.lock"))?;
@@ -162,6 +163,11 @@ impl CountryMaps {
                 epoch,
             })
         })
+    }
+
+    /// Every country and detail level this app can prepare, and how it suits the free storage.
+    pub fn options(&self) -> Result<Vec<options::MapOption>, PackError> {
+        Ok(options::all(fs2::available_space(&self.root)?))
     }
 
     pub fn rejected(&self, ticket: &Ticket) -> Result<(), PackError> {
@@ -406,7 +412,7 @@ impl CountryMaps {
                 && fs2::available_space(&directory)?
                     < output
                         .saturating_add(transfer)
-                        .saturating_add(64 * 1024 * 1024)
+                        .saturating_add(options::SPARE)
             {
                 return Err(PackError::NoSpace);
             }

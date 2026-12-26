@@ -108,7 +108,7 @@ pub(super) async fn list(State(state): State<Arc<ServerState>>) -> Response {
         let rows = manager.maps.list()?.into_iter().map(|row| serde_json::json!({"id":row.id,"epoch":row.epoch,"state":row.state,"zoom":row.zoom,
             "estimate":row.estimate,"completedBytes":row.completed_bytes,"downloadBytes":row.download_bytes,"outputBytes":row.output_bytes,
             "installed":row.installed.map(|map| serde_json::json!({"bytes":map.bytes,"zoom":map.zoom,"generation":map.sha256})),"error":row.error})).collect::<Vec<_>>();
-        Ok::<_,PackError>(serde_json::json!({"rows":rows,"imports":imports}))
+        Ok::<_,PackError>(serde_json::json!({"rows":rows,"imports":imports,"options":manager.maps.options()?}))
     }).await {
         Ok(Ok(data)) => Json(data).into_response(),
         Ok(Err(error)) => failure(error), Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),

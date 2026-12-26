@@ -9,6 +9,7 @@ import useDownloads from './useDownloads.js';
 import ContentSelector from './ContentSelector.jsx';
 import ActiveDownloads from './ActiveDownloads.jsx';
 import ModelRequirements, { tooSmall } from './ModelRequirements.jsx';
+import { entryFit } from './fit.js';
 import StorageProjectionBar from './StorageProjectionBar.jsx';
 import NearbyCopies from './NearbyCopies.jsx';
 import RemoteCopy from '../library/RemoteCopy.jsx';
@@ -82,6 +83,8 @@ export default function Content() {
     {catalog.data.entries.length === 0 && <p>{t('content.catalogEmpty')}</p>}
     {entry && <div className="space-y-3">
       <h2 className="font-semibold">{entry.title}</h2>
+      {entry.kind === 'zim' && entryFit(entry) && <p className="text-sm">{t('fit.book', { bytes: formatBytes(entry.fit.neededBytes, language) })}
+        {entry.bytes > 5e9 && ` ${t('fit.slowSearch')}`}</p>}
       <ModelRequirements entry={entry} accepted={accepted} onAccept={setAccepted} t={t} language={language} />
       {catalog.data.downloadAvailable && (budget.data ? <StorageProjectionBar budget={budget.data} t={t} language={language} />
         : <p role={budget.error ? 'alert' : 'status'}>{budget.error ? t(errorKey(budget.error.code, t)) : t('app.loading')}</p>)}

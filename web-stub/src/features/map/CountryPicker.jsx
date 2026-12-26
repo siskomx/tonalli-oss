@@ -7,13 +7,17 @@ import { IconCheck } from '@tabler/icons-react';
 import classNames from '../../ui/classNames.js';
 import { useApp } from '../../app/context.js';
 import { formatBytes } from '../content/format.js';
+import FitBadge from '../content/FitBadge.jsx';
+import { fitLabel, fitValid } from '../content/fit.js';
 
 const countries = ['mx', 'us', 'ca'];
+const details = { 8: 'map.overview', 12: 'map.standard', 15: 'map.detailed' };
 const active = state => ['queued','checking','downloading','verifying','pausing','cancelling','finishing'].includes(state);
 export default function CountryPicker({ onInstalled }) {
-  const { csrf, t } = useApp();
+  const { csrf, t, language } = useApp();
   const [selected, setSelected] = useState('mx');
-  const [zoom, setZoom] = useState(12);
+  const [wanted, setZoom] = useState(12);
+  const [options, setOptions] = useState([]);
   const [rows, setRows] = useState([]);
   const [imports, setImports] = useState([]);
   const [pending, setPending] = useState(false);
@@ -22,6 +26,10 @@ export default function CountryPicker({ onInstalled }) {
   const callbacks = useRef(onInstalled);
   callbacks.current = onInstalled;
   const row = rows.find(row => row.id === selected);
+  const levels = options.filter(option => option.id === selected);
+  // A level kept from an older version may no longer be offered.
+  const zoom = levels.length === 0 || levels.some(option => option.zoom === wanted) ? wanted : 12;
+  const option = levels.find(option => option.zoom === zoom);
   const busy = pending || rows.some(row => active(row.state));
   async function request(method = 'GET', suffix = '', body, signal) {
     const response = await fetch(`/api/map-management${suffix}`, { method, signal, credentials:'same-origin', cache:'no-store',
@@ -31,7 +39,9 @@ export default function CountryPicker({ onInstalled }) {
     const data = await response.json();
     if (!Array.isArray(data.rows) || data.rows.length > 3 || data.rows.some(row => !countries.includes(row.id) || typeof row.state !== 'string')) throw new Error('failed');
     if (!Array.isArray(data.imports) || data.imports.length > 32 || data.imports.some(row => !/^mapfile-[a-f0-9]{64}$/.test(row.id) || typeof row.title !== 'string')) throw new Error('failed');
-    if (!signal?.aborted) setImports(data.imports);
+    if (!Array.isArray(data.options) || data.options.length > 32 || data.options.some(option => !countries.includes(option.id) || !Object.hasOwn(details, option.zoom)
+      || !Number.isSafeInteger(option.bytes) || !fitValid(option.fit))) throw new Error('failed');
+    if (!signal?.aborted) { setImports(data.imports); setOptions(data.options); }
     return data;
   }
   useEffect(() => {
@@ -78,8 +88,10 @@ export default function CountryPicker({ onInstalled }) {
       })}
     </ul>
     <label>{t('map.detail')} <select value={zoom} disabled={busy} onChange={event => setZoom(Number(event.target.value))} className="rounded border p-2">
-      <option value={8}>{t('map.overview')}</option><option value={12}>{t('map.standard')}</option><option value={15}>{t('map.detailed')}</option>
+      {levels.map(option => <option key={option.zoom} value={option.zoom}>
+        {`${t(details[option.zoom])} · ${t('map.about', { bytes: formatBytes(option.bytes, language) })}${option.fit.level === 'good' ? '' : ` · ${t(fitLabel(option.fit))}`}`}</option>)}
     </select></label>
+    {option && <p className="my-2 flex flex-wrap items-center gap-2 text-sm"><FitBadge fit={option.fit} t={t} />{t('map.spaceNeeded', { bytes: formatBytes(option.fit.neededBytes, language) })}</p>}
     {row && <p role="status" className="my-2">{t(`map.job.${row.state}`)}{row.downloadBytes > 0 && ` · ${formatBytes(row.downloadBytes)}`}</p>}
     {row?.state === 'downloading' && <><progress aria-label={t('map.progress')} value={row.completedBytes} max={Math.max(row.downloadBytes,row.completedBytes,1)} /><span className="ml-2">{formatBytes(row.completedBytes)}</span></>}
     {row?.error && (row.state === 'failed' || row.error === 'waiting_wifi') && <p role="status">{t(`map.error.${row.error}`)}</p>}

@@ -115,6 +115,7 @@ impl Manager {
                 (entry, readable)
             })
             .collect::<Vec<_>>();
+        let available = self.store.available_bytes()?;
         let entries = self
             .catalog
             .entries()
@@ -128,7 +129,7 @@ impl Manager {
                     "language":entry.language, "version":entry.version, "bytes":entry.bytes,
                     "installedVersion":current.map(|(installed, _)| installed.version.as_str()),
                     "installedReadable":current.map(|(_, readable)| *readable),
-                    "memory":memory(entry), "terms":entry.terms(),
+                    "memory":memory(entry), "terms":entry.terms(), "fit":fit(entry, available),
                 })
             })
             .collect::<Vec<_>>();
@@ -163,6 +164,22 @@ fn memory(entry: &crate::catalog::CatalogEntry) -> Value {
     }
     let _ = entry;
     Value::Null
+}
+
+/// Whether this entry suits the device; null for bundled maps, which are not installed this way.
+fn fit(entry: &crate::catalog::CatalogEntry, available: u64) -> Option<crate::fit::Fit> {
+    match entry.kind {
+        CatalogKind::Zim => Some(crate::fit::book(entry.bytes, available)),
+        CatalogKind::Model => {
+            #[cfg(feature = "ai")]
+            let memory = crate::ai::device_memory()
+                .zip(crate::ai::memory_requirement(entry.bytes).map(|needed| needed.device_bytes));
+            #[cfg(not(feature = "ai"))]
+            let memory = None;
+            Some(crate::fit::model(entry.bytes, available, memory))
+        }
+        _ => None,
+    }
 }
 
 fn manager(state: &ServerState) -> Option<Arc<Manager>> {

@@ -2,16 +2,18 @@
 //! and SHA-256, so a host can fail or be out of date but cannot change what is installed.
 
 const KIWIX: &str = "https://ftp.nluug.nl/pub/kiwix/zim/";
-const KIWIX_COPIES: [&str; 4] = [
+const KIWIX_COPIES: [&str; 6] = [
     // The project's own address: it redirects to a mirror near the reader.
     "https://download.kiwix.org/zim/",
     "https://mirror.accum.se/mirror/kiwix.org/zim/",
     "https://ftp.fau.de/kiwix/zim/",
     "https://mirrors.dotsrc.org/kiwix/zim/",
+    "https://dumps.wikimedia.org/kiwix/zim/",
+    "https://ftpmirror.your.org/pub/kiwix/zim/",
 ];
 
 /// Same paths as Hugging Face. They often forward to its servers, so they mainly help where the
-/// main address is blocked or down; ModelScope keeps its own copies and is tried before them.
+/// main address is blocked or down; the hosts that keep their own copies are tried before them.
 const HUGGING_FACE_MIRRORS: [&str; 2] = ["https://hf.huggingbay.xyz/", "https://hf-mirror.com/"];
 
 /// The catalog address first, then its known copies.
@@ -25,6 +27,13 @@ pub fn sources(url: &str) -> Vec<String> {
         if let [owner, repository, "resolve", _, file] = parts[..] {
             all.push(format!(
                 "https://modelscope.cn/models/{owner}/{repository}/resolve/master/{file}"
+            ));
+            // Both keep their own copies, but only of some models.
+            all.push(format!(
+                "https://modelers.cn/coderepo/web/v1/file/{owner}/{repository}/main/media/{file}"
+            ));
+            all.push(format!(
+                "https://hub.opencsg.com/hf/{owner}/{repository}/resolve/main/{file}"
             ));
             all.extend(
                 HUGGING_FACE_MIRRORS

@@ -156,6 +156,10 @@ impl ManagedStore {
         Ok(store)
     }
 
+    pub(crate) fn available_bytes(&self) -> Result<u64, PackError> {
+        Ok(fs2::available_space(&self.root)?)
+    }
+
     pub(crate) fn root(&self) -> &Path {
         &self.root
     }

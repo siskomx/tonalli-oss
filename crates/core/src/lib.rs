@@ -8,6 +8,7 @@ pub mod documents;
 pub mod download;
 #[cfg(feature = "ffi")]
 pub mod ffi;
+pub mod fit;
 #[path = "ai/gguf.rs"]
 pub(crate) mod gguf;
 pub mod index;

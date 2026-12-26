@@ -1,3 +1,4 @@
+import { fitValid } from './fit.js';
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const bytes = value => Number.isSafeInteger(value) && value >= 0;
 const text = (value, max = 512) => typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\x00-\x1f\x7f]/.test(value);
@@ -50,8 +51,8 @@ export async function loadCatalog(csrf, signal, fetcher = fetch) {
     || typeof data.downloadAvailable !== 'boolean' || !Array.isArray(data.entries) || !Array.isArray(data.installed)
     || data.entries.length > 256 || data.installed.length > 256
     || !unique(data.entries) || !unique(data.installed)
-    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable', 'memory', 'terms'])
-      || !baseEntry(item) || !nullable(item.memory, memoryValid) || ![null, 'medgemma'].includes(item.terms) || !nullable(item.installedVersion, value => text(value, 128))
+    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable', 'memory', 'terms', 'fit'])
+      || !baseEntry(item) || !nullable(item.memory, memoryValid) || !nullable(item.fit, fitValid) || ![null, 'medgemma'].includes(item.terms) || !nullable(item.installedVersion, value => text(value, 128))
       || (item.installedVersion === null ? item.installedReadable !== null : typeof item.installedReadable !== 'boolean'))
     || data.installed.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'readable']) || !baseEntry(item) || typeof item.readable !== 'boolean')) invalid();
   return data;
