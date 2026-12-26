@@ -9,21 +9,23 @@ use crate::gguf;
 mod memory;
 mod model;
 mod rerank;
+mod translation;
 
 pub use answer::{
     answer, finish_answer, prepare_answer, Answer, AnswerFlags, AnswerOutcome, AnswerRequest,
     AnswerSource, AnswerTimings, PreparedAnswer,
 };
 pub use embedding::embed;
-pub(crate) use generation::validate_messages;
 pub use generation::{
     cancel, generate, generate_chat, ChatMessage, GenId, GenerationEnd, GenerationEvent,
     GenerationStats, TokenSink,
 };
+pub(crate) use generation::{translate, validate_messages};
 pub use model::{
     load_internal, load_managed, require_internal_storage, AiHandle, ModelInfo, ModelKind,
 };
 pub use rerank::{rerank, RerankHit};
+pub(crate) use translation::{is_translation_model, Language};
 
 /// Memory a model needs before it can be loaded on this platform.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

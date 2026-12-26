@@ -166,7 +166,8 @@ struct Reading {
 pub(super) async fn start(
     handle: Arc<AiHandle>,
     lease: Lease,
-    messages: Vec<ai::ChatMessage>,
+    mut messages: Vec<ai::ChatMessage>,
+    translate_to: Option<ai::Language>,
     max_tokens: u32,
     grounding: Option<super::grounding::Grounding>,
 ) -> Response {
@@ -178,8 +179,13 @@ pub(super) async fn start(
     });
     let deadline = tokio::time::Instant::now() + Duration::from_secs(90);
     // Handler/response Lease drop latches cancellation even before generate returns.
-    let starting =
-        tokio::task::spawn_blocking(move || ai::generate_chat(handle, messages, max_tokens, sink));
+    let starting = tokio::task::spawn_blocking(move || match (translate_to, messages.pop()) {
+        (Some(to), Some(text)) => ai::translate(handle, text, to, max_tokens, sink),
+        (_, last) => {
+            messages.extend(last);
+            ai::generate_chat(handle, messages, max_tokens, sink)
+        }
+    });
     let started = match tokio::time::timeout_at(deadline, starting).await {
         Ok(result) => result,
         Err(_) => return failure(StatusCode::GATEWAY_TIMEOUT, "ai_deadline"),

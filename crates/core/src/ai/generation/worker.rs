@@ -14,6 +14,7 @@ use llama_cpp_2::vocab::LlamaVocab;
 use llama_cpp_2::DecodeError;
 
 use super::super::model::{backend, Resources};
+use super::super::{translation, Language};
 use super::{
     delivery, token_budget, utf8, ChatMessage, GenerationEnd, GenerationEvent, GenerationStats,
     Job, REGISTRY,
@@ -46,11 +47,19 @@ pub(super) fn run(
     resources: Arc<Resources>,
     job: Arc<Job>,
     messages: Vec<ChatMessage>,
+    translate_to: Option<Language>,
     max_tokens: u32,
 ) {
     let mut stats = GenerationStats::default();
     let outcome = catch_unwind(AssertUnwindSafe(|| {
-        infer(&resources, &job, &messages, max_tokens, &mut stats)
+        infer(
+            &resources,
+            &job,
+            &messages,
+            translate_to,
+            max_tokens,
+            &mut stats,
+        )
     }))
     .unwrap_or_else(|_| Err(native_error("native worker panic")));
     // infer's context and workspace have already dropped, before the model/file lease.
@@ -199,6 +208,7 @@ fn infer(
     resources: &Resources,
     job: &Arc<Job>,
     messages: &[ChatMessage],
+    translate_to: Option<Language>,
     max_tokens: u32,
     stats: &mut GenerationStats,
 ) -> Result<GenerationEnd, PackError> {
@@ -209,7 +219,9 @@ fn infer(
     let architecture = model
         .meta_val_str("general.architecture")
         .unwrap_or_default();
-    let rendered = if let Some(prompt) = gemma_prompt(&architecture, messages) {
+    let rendered = if let (Some(to), [text]) = (translate_to, messages) {
+        translation::prompt(&text.content, to)
+    } else if let Some(prompt) = gemma_prompt(&architecture, messages) {
         prompt
     } else {
         let template = model.chat_template(None).map_err(native_error)?;
@@ -290,13 +302,17 @@ fn infer(
         .map(|token| LlamaLogitBias::new(token, f32::NEG_INFINITY))
         .into_iter()
         .collect();
-    let mut sampler = LlamaSampler::chain_simple([
-        LlamaSampler::logit_bias(model.n_vocab(), &blocked),
-        LlamaSampler::top_k(20),
-        LlamaSampler::top_p(0.8, 1),
-        LlamaSampler::temp(0.7),
-        LlamaSampler::dist(42),
-    ]);
+    let mut sampler = if translate_to.is_some() {
+        LlamaSampler::greedy()
+    } else {
+        LlamaSampler::chain_simple([
+            LlamaSampler::logit_bias(model.n_vocab(), &blocked),
+            LlamaSampler::top_k(20),
+            LlamaSampler::top_p(0.8, 1),
+            LlamaSampler::temp(0.7),
+            LlamaSampler::dist(42),
+        ])
+    };
     let decoding = Instant::now();
     let mut pending = Vec::new();
     let mut output_bytes = 0;

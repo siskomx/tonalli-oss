@@ -46,16 +46,34 @@ MedGemma 2 E4B got the same paracetamol questions right and refused the recipe, 
 also left out rabies. These are spot checks, not a medical evaluation. Do not soften or remove either warning
 without testing again. To leave a model out, delete its entry before signing.
 
+## Index-Translate (translation AI)
+`index-translate-2b-q4-k-m` is the Index team's Index-Translate 2B in its own official conversion. 1.3 GB, Apache-2.0,
+no sign-in, for devices with 8 GB. It only translates, on its own **Translate** screen; chat is off while it is in use.
+The screen appears in the menu once the signed catalog lists the model.
+
+About 50 short texts were run in Tonalli's engine on 2026-12-26, 19 of them also with Qwen3 4B:
+
+- Index-Translate was about twice as fast as Qwen3 4B and usually more natural.
+- Doses, prices, dates and one legal clause came through correctly between Spanish and English.
+- Mistakes seen: "llave de paso" (water valve) became "key"; French "beaucoup de mal" for strong pain; one text that
+  asked it to write a poem was obeyed instead of translated.
+- Offered: Spanish, English, French, Portuguese, German, Italian and Chinese. Left out: Haitian Creole (poor),
+  Japanese ("my daughter" became "my mother"), Russian, Korean and Arabic (too few tries). Nahuatl and Yucatec Maya
+  gave nonsense, so do not offer them.
+
+These are spot checks, not a language evaluation. The screen says not to rely on it alone for medicine, emergencies
+or legal papers.
+
 ## Backup sources
 The app also knows other public copies of these files: six Kiwix addresses for books, and five hosts for AI models. Checked on 2026-12-26:
 
 | AI model host | Own copies of our models |
 | --- | --- |
-| ModelScope | All five |
-| Modelers | Qwen3 0.6B and 1.7B |
+| ModelScope | All six |
+| Modelers | Qwen3 0.6B and 1.7B, Index-Translate |
 | OpenCSG | Qwen3 4B |
 | Hugging Bay | None: forwards 1.7B and both MedGemma files to Hugging Face, lacks the others |
-| hf-mirror.com | None: forwards all five to Hugging Face |
+| hf-mirror.com | None: forwards all six to Hugging Face |
 
 They are in `crates/core/src/download/sources.rs` and need no new signature, because the size and SHA-256 must
 still match the signed catalog. A pack from a different server has no backup until that file knows about it.

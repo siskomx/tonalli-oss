@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use crate::pack::PackError;
 
-use super::{AiHandle, ModelKind};
+use super::{AiHandle, Language, ModelKind};
 
 mod delivery;
 mod worker;
@@ -213,6 +213,27 @@ pub fn generate_chat(
     max_tokens: u32,
     sink: Arc<dyn TokenSink>,
 ) -> Result<GenId, PackError> {
+    start(handle, messages, None, max_tokens, sink)
+}
+
+/// Translates one text with a translation model. Always gives the same answer for the same text.
+pub(crate) fn translate(
+    handle: Arc<AiHandle>,
+    text: ChatMessage,
+    to: Language,
+    max_tokens: u32,
+    sink: Arc<dyn TokenSink>,
+) -> Result<GenId, PackError> {
+    start(handle, vec![text], Some(to), max_tokens, sink)
+}
+
+fn start(
+    handle: Arc<AiHandle>,
+    messages: Vec<ChatMessage>,
+    translate_to: Option<Language>,
+    max_tokens: u32,
+    sink: Arc<dyn TokenSink>,
+) -> Result<GenId, PackError> {
     validate_messages(&messages)?;
     let mut guard = handle
         .inner
@@ -254,7 +275,7 @@ pub fn generate_chat(
     let worker_job = Arc::clone(&job);
     if let Err(error) = std::thread::Builder::new()
         .name("ai-generation".into())
-        .spawn(move || worker::run(resources, worker_job, messages, max_tokens))
+        .spawn(move || worker::run(resources, worker_job, messages, translate_to, max_tokens))
     {
         worker::finish(
             &job,

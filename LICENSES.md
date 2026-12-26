@@ -425,7 +425,8 @@ not a claim that every bundled component is linked.
 Model candidates are separately licensed data: Qwen3 1.7B/4B Q4_K_M and 0.6B Q4_0
 Apache-2.0 (0.6B: ggml-org/Qwen3-0.6B-GGUF revision afe8ad3577aa, 428,970,080 B,
 SHA256 da2572f1…417d4, added to the signed catalog at revision 3 for 4 GB phones),
-BGE-small-en-v1.5 Q8_0 MIT. Immutable revisions, publishers, sizes and expected
+BGE-small-en-v1.5 Q8_0 MIT. Index-Translate 2B Q4_K_M Apache-2.0 (IndexTeam/Index-Translate-2B-GGUF
+revision 3a0eca6ce931, 1,312,164,352 B) is proposed in `docs/catalog/catalog-next.json`. Immutable revisions, publishers, sizes and expected
 SHA256 are in `docs/spike/packs.toml`; local verification is recorded separately.
 Initial evidence: `target/task11-license-inventory-privacy-review.json`,
 `ai-cargo-metadata-v2.json`, `ai-fork-standalone-delta.json` and the fork's
