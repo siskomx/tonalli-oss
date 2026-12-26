@@ -1,9 +1,11 @@
 //! Shared resumable downloader, migrated from the spike CLI without network-policy changes.
 mod control;
 mod paths;
+mod sources;
 use control::{checkpoint, finish_stop, requested, Stop};
 pub use control::{DownloadAction, DownloadOutcome, DownloadPhase, DownloadProgress};
 pub use paths::{ensure_regular_or_absent, pack_path, write_atomic};
+pub use sources::sources;
 
 /// Expected bytes and a native-owned storage destination; this is not catalog-signature authority.
 #[derive(Debug, Clone)]
@@ -89,6 +91,67 @@ pub fn fetch_pack_controlled(
         action,
         progress,
         None,
+    )
+}
+
+/// Tries the pack's address, then its known copies, keeping the progress already made.
+/// Stops, a full disk and caller failures end at once; the first host's error is reported.
+pub fn fetch_pack_from_sources(
+    pack: &DownloadSpec,
+    base: &Path,
+    client: &Client,
+    action: impl Fn() -> DownloadAction,
+    progress: impl FnMut(DownloadProgress) -> Result<(), PackError>,
+) -> Result<DownloadOutcome, PackError> {
+    let urls = match &pack.url {
+        Some(url) => sources(url).into_iter().map(Some).collect(),
+        None => vec![None],
+    };
+    fetch_from(urls, pack, base, client, action, progress)
+}
+
+fn fetch_from(
+    urls: Vec<Option<String>>,
+    pack: &DownloadSpec,
+    base: &Path,
+    client: &Client,
+    action: impl Fn() -> DownloadAction,
+    mut progress: impl FnMut(DownloadProgress) -> Result<(), PackError>,
+) -> Result<DownloadOutcome, PackError> {
+    let caller_failed = std::cell::Cell::new(false);
+    let mut first = None;
+    for url in urls {
+        let copy = DownloadSpec {
+            url,
+            ..pack.clone()
+        };
+        let result = fetch_pack_controlled_with_client(&copy, base, client, &action, |sample| {
+            let result = progress(sample);
+            caller_failed.set(result.is_err());
+            result
+        });
+        match result {
+            Ok(outcome) => return Ok(outcome),
+            Err(error) if caller_failed.get() || !another_host_may_help(&error) => {
+                return Err(error)
+            }
+            Err(error) => {
+                first.get_or_insert(error);
+            }
+        }
+    }
+    Err(first.unwrap_or_else(|| PackError::Http("no download address".into())))
+}
+
+fn another_host_may_help(error: &PackError) -> bool {
+    matches!(
+        error,
+        PackError::Http(_)
+            | PackError::RateLimited
+            | PackError::Truncated
+            | PackError::Checksum
+            | PackError::Mismatch(_)
+            | PackError::Io(_)
     )
 }
 
@@ -211,7 +274,15 @@ fn fetch_inner(
         .ok()
         .and_then(|text| toml::from_str(&text).ok());
     let part_len = fs::metadata(&part).map(|value| value.len()).unwrap_or(0);
-    let mut offset = if saved.as_ref() == Some(&meta) && meta.etag.is_some() && part_len <= total {
+    // Validators only compare on one host. Bytes saved from another copy of the same file are kept
+    // because the whole file must still match the catalog's SHA-256 before it is installed.
+    let resumable = saved.as_ref().is_some_and(|saved| {
+        saved.sha256 == meta.sha256
+            && saved.bytes == meta.bytes
+            && saved.etag.is_some()
+            && (saved.url != meta.url || saved.etag == meta.etag)
+    });
+    let mut offset = if resumable && part_len <= total {
         part_len
     } else {
         0
@@ -491,6 +562,8 @@ const RATE_LIMIT_RETRIES: u32 = 4;
 fn send_backing_off(
     request: reqwest::blocking::RequestBuilder,
 ) -> reqwest::Result<reqwest::blocking::Response> {
+    // Some hosts refuse requests that name no client. Same generic name as the map downloader.
+    let request = request.header(reqwest::header::USER_AGENT, "Tonalli/0.1");
     let mut pause = Duration::from_millis(150);
     for _ in 0..RATE_LIMIT_RETRIES {
         let Some(attempt) = request.try_clone() else {
@@ -509,6 +582,7 @@ fn send_backing_off(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sha2::Digest;
 
     #[test]
     fn failed_partial_flush_cannot_report_pause_or_cancel_success() {
@@ -553,6 +627,97 @@ mod tests {
             served
         });
         (url, handle)
+    }
+
+    /// A host with `body`, honouring Range. With `cut`, it drops a full reply after that many bytes.
+    fn file_host(
+        body: Vec<u8>,
+        tag: &'static str,
+        cut: Option<usize>,
+    ) -> (String, std::sync::mpsc::Receiver<usize>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/pack", listener.local_addr().unwrap());
+        let (sent, offsets) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = [0u8; 2048];
+                let length = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..length]).to_lowercase();
+                let from = request
+                    .split("range: bytes=")
+                    .nth(1)
+                    .and_then(|rest| rest.split('-').next()?.parse().ok());
+                let start: usize = from.unwrap_or(0);
+                let mut head = format!(
+                    "HTTP/1.1 {}\r\nETag: \"{tag}\"\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nConnection: close\r\n",
+                    match from {
+                        // Like ModelScope, refuse clients that do not name themselves.
+                        _ if !request.contains("user-agent: ") => "403 Forbidden",
+                        Some(_) => "206 Partial Content",
+                        None => "200 OK",
+                    },
+                    body.len() - start
+                );
+                if from.is_some() {
+                    let total = body.len();
+                    head += &format!("Content-Range: bytes {start}-{}/{total}\r\n", total - 1);
+                }
+                let _ = stream.write_all(format!("{head}\r\n").as_bytes());
+                if !request.starts_with("head") {
+                    let _ = sent.send(start);
+                    let _ = stream.write_all(&body[start..cut.unwrap_or(body.len())]);
+                }
+            }
+        });
+        (url, offsets)
+    }
+
+    fn fetch(root: &Path, body: &[u8], urls: &[&String]) -> Result<DownloadOutcome, PackError> {
+        let pack = DownloadSpec {
+            id: "test".into(),
+            url: None,
+            bytes: body.len() as u64,
+            sha256: format!("{:x}", sha2::Sha256::digest(body)),
+            path: "packs/test.zim".into(),
+        };
+        let urls = urls.iter().map(|url| Some(url.to_string())).collect();
+        fetch_from(
+            urls,
+            &pack,
+            root,
+            &Client::new(),
+            || DownloadAction::Continue,
+            |_| Ok(()),
+        )
+    }
+
+    #[test]
+    fn another_host_continues_what_the_first_one_left_unfinished() {
+        let root = tempfile::tempdir().unwrap();
+        let body: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+        let (gone, _limited) = rate_limited_server(0, 0);
+        let (first, _) = file_host(body.clone(), "one", Some(200_000));
+        let (second, offsets) = file_host(body.clone(), "two", None);
+        fetch(root.path(), &body, &[&gone, &first, &second]).unwrap();
+        assert_eq!(fs::read(root.path().join("packs/test.zim")).unwrap(), body);
+        assert!(offsets.recv().unwrap() > 0, "progress was thrown away");
+    }
+
+    #[test]
+    fn a_host_with_altered_bytes_is_never_installed() {
+        let root = tempfile::tempdir().unwrap();
+        let body = vec![7u8; 4096];
+        let (altered, _) = file_host(vec![8u8; 4096], "bad", None);
+        assert!(matches!(
+            fetch(root.path(), &body, &[&altered]),
+            Err(PackError::Checksum)
+        ));
+        assert!(!root.path().join("packs/test.zim").exists());
+        let (good, offsets) = file_host(body.clone(), "good", None);
+        fetch(root.path(), &body, &[&altered, &good]).unwrap();
+        assert_eq!(offsets.recv().unwrap(), 0, "altered bytes were kept");
+        assert_eq!(fs::read(root.path().join("packs/test.zim")).unwrap(), body);
     }
 
     #[test]

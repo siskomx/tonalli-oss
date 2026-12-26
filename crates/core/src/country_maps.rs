@@ -2,6 +2,7 @@
 mod cleanup;
 mod extract;
 mod imports;
+mod options;
 mod ranges;
 mod store;
 pub use imports::ImportedMap;
@@ -101,7 +102,7 @@ impl CountryMaps {
     }
 
     pub fn prepare(&self, id: &str, zoom: u8, estimate: bool) -> Result<Ticket, PackError> {
-        if !country(id) || !matches!(zoom, 8 | 12 | 15) {
+        if !options::offered(id, zoom) {
             return Err(PackError::Mismatch("Unsupported country or detail".into()));
         }
         let worker = store::lock(&self.root.join("worker.lock"))?;
@@ -164,6 +165,11 @@ impl CountryMaps {
         })
     }
 
+    /// Every country and detail level this app can prepare, and how it suits the free storage.
+    pub fn options(&self) -> Result<Vec<options::MapOption>, PackError> {
+        Ok(options::all(fs2::available_space(&self.root)?))
+    }
+
     pub fn rejected(&self, ticket: &Ticket) -> Result<(), PackError> {
         self.update(ticket, |row| {
             if row.state == "queued" {
@@ -172,6 +178,22 @@ impl CountryMaps {
             }
             Ok(())
         })
+    }
+
+    /// Native found no connection it may use: pause and record that reason.
+    pub fn wait_for_network(&self, ticket: &Ticket) -> Result<(), PackError> {
+        self.pause_ticket(ticket)?;
+        self.update(ticket, |row| {
+            if matches!(row.state.as_str(), "pausing" | "paused") {
+                row.error = Some("waiting_wifi".into());
+            }
+            Ok(())
+        })
+    }
+
+    /// The owner chose to download over any connection, including paid mobile data.
+    pub fn any_network(&self) -> bool {
+        self.root.parent().is_some_and(crate::server::any_network)
     }
 
     pub fn control(&self, id: &str, cancel: bool) -> Result<(), PackError> {
@@ -296,7 +318,8 @@ impl CountryMaps {
                 "failed"
             };
             row.pending = Some(pending.into());
-            if let Err(error) = &result {
+            // A pause for lack of a connection already says so.
+            if let (Err(error), false) = (&result, row.error.as_deref() == Some("waiting_wifi")) {
                 row.error = Some(
                     match error {
                         PackError::NoSpace => "no_space",
@@ -389,7 +412,7 @@ impl CountryMaps {
                 && fs2::available_space(&directory)?
                     < output
                         .saturating_add(transfer)
-                        .saturating_add(64 * 1024 * 1024)
+                        .saturating_add(options::SPARE)
             {
                 return Err(PackError::NoSpace);
             }

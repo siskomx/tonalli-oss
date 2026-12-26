@@ -34,7 +34,8 @@ The generator checks the original dataset hash and uses NOMAD's actual buffering
 function. Natural Earth data is public domain; algorithm/runtime/NOMAD source
 licenses and hashes are recorded separately. Full license texts are in `licenses`.
 
-The extractor caps directories at 8 MiB and aggregate entries at 500,000.
-Overview countries and standard Mexico are checked; detailed large countries may
-exceed that budget and return a preparation error. This does not close phone RAM,
+The extractor caps directories at 8 MiB and aggregate entries at 2,000,000 (about
+200 MB of memory). Mexico at every level, and the United States and Canada up to
+Standard, fit. Their Detailed maps (17.2 and 15.6 GB, 14 and 32 million entries)
+do not, so the app does not offer them. This does not close phone RAM,
 GPS accuracy, performance or full-v1 acceptance gates.

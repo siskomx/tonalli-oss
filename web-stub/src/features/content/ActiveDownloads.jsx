@@ -6,7 +6,7 @@ import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react';
 import { actionsFor, errorKey, progressFor } from './presentation.js';
 import { formatBytes } from './format.js';
 
-export default function ActiveDownloads({ jobs, titles, onAction, busy = false, disabledActions = [], t, language }) {
+export default function ActiveDownloads({ jobs, titles, onAction, busy = false, disabledActions = [], networkLink = null, t, language }) {
   const [confirmingCancel, setConfirmingCancel] = useState(null);
   return <div className="space-y-4">{jobs.map(job => {
     const progress = progressFor(job), actions = actionsFor(job.state);
@@ -17,6 +17,8 @@ export default function ActiveDownloads({ jobs, titles, onAction, busy = false, 
           {['queued', 'downloading', 'verifying', 'installing', 'pausing', 'cancelling'].includes(job.state) && <IconLoader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {t(`content.state.${job.state}`)}</span></div>
       {job.state === 'failed' && <p role="alert" className="my-2 flex gap-2 text-sm text-red-800"><IconAlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />{t(errorKey(job.errorCode, t))}</p>}
+      {networkLink && (job.state === 'queued' || job.state === 'paused' && job.errorCode === 'waiting_wifi') && <p className="my-2 text-sm">
+        {t(job.state === 'queued' ? 'content.queuedHelp' : 'content.error.waiting_wifi')} {networkLink}</p>}
       {!['completed', 'cancelled', 'failed'].includes(job.state) && <>
         <p className="my-2 text-sm text-text-secondary">{formatBytes(progress.value, language)} / {formatBytes(progress.max, language)}</p>
         <div role="progressbar" aria-label={t(`content.state.${job.state}`)} aria-valuemin="0" {...(progress.max ? { 'aria-valuemax': progress.max, 'aria-valuenow': Math.min(progress.value, progress.max) } : {})}

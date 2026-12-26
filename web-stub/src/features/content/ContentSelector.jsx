@@ -1,17 +1,17 @@
 // Adapted from Project NOMAD admin/inertia/components/WikipediaSelector.tsx at c903da48c97bc02f5cdfeff2ebcde00a82dfec8e.
 // Copyright 2024-2026 Crosstalk Solutions LLC. Apache-2.0.
-// Modifications: multiple independent installed packs, Core metadata only, accessible selection buttons, EN/ES; no URL authority or single-Wikipedia removal.
+// Modifications: grouped by what suits the device, multiple independent installed packs, Core metadata only, accessible selection buttons, EN/ES; no URL authority or single-Wikipedia removal.
 import React from 'react';
 import { IconCheck, IconWorld, IconAlertTriangle } from '@tabler/icons-react';
 import classNames from '../../ui/classNames.js';
 import { formatBytes } from './format.js';
+import FitBadge from './FitBadge.jsx';
+import { entryFit, groupByFit } from './fit.js';
 
 export default function ContentSelector({ entries, selectedId, onSelect, disabled = false, t, language }) {
-  return <div className="w-full">
-    <div className="mb-4 flex items-center gap-3"><IconWorld className="h-6 w-6 text-desert-green" aria-hidden="true" />
-      <h2 className="text-xl font-semibold text-text-primary">{t('content.catalog')}</h2></div>
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {entries.map(option => {
+  const { suitable, unsuitable } = groupByFit(entries);
+  const cards = list => <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {list.map(option => {
         const selected = selectedId === option.id;
         const installed = option.installedVersion !== null;
         const ready = installed && option.installedReadable === true;
@@ -24,6 +24,7 @@ export default function ContentSelector({ entries, selectedId, onSelect, disable
             {ready && <span className="flex items-center gap-1 rounded-full bg-desert-green px-2 py-1 text-white"><IconCheck size={12} aria-hidden="true" />{t('content.ready')}</span>}
             {installed && !ready && <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-amber-950"><IconAlertTriangle size={12} aria-hidden="true" />
               {t(option.installedReadable === false ? 'content.unavailable' : 'content.unchecked')}</span>}
+            <FitBadge fit={entryFit(option)} t={t} />
             {selected && <span className="rounded-full bg-lime-100 px-2 py-1 text-lime-950">{t('content.selected')}</span>}
           </span>
           <span className="mb-1 text-lg font-semibold text-text-primary">{option.title}</span>
@@ -34,6 +35,13 @@ export default function ContentSelector({ entries, selectedId, onSelect, disable
             <span className="rounded bg-surface-secondary px-2 py-1 text-sm font-medium">{formatBytes(option.bytes, language)}</span></span>
         </button>;
       })}
-    </div>
+    </div>;
+  return <div className="w-full">
+    <div className="mb-4 flex items-center gap-3"><IconWorld className="h-6 w-6 text-desert-green" aria-hidden="true" />
+      <h2 className="text-xl font-semibold text-text-primary">{t('content.catalog')}</h2></div>
+    {cards(suitable)}
+    {unsuitable.length > 0 && <section className="mt-6 space-y-3" aria-labelledby="content-unsuitable">
+      <h3 id="content-unsuitable" className="font-semibold">{t('fit.unsuitable')}</h3>
+      <p className="text-sm">{t('fit.unsuitableHelp')}</p>{cards(unsuitable)}</section>}
   </div>;
 }

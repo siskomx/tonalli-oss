@@ -140,7 +140,7 @@ impl ContentJobs {
         // do not rehash every historical signed catalog for every 64KiB checksum chunk.
         let control = RefCell::new((None::<Instant>, DownloadAction::Continue, None::<JobError>));
         let mut emitted = None::<(Instant, DownloadPhase)>;
-        let fetched = download::fetch_pack_controlled_with_client(
+        let fetched = download::fetch_pack_from_sources(
             &run.spec,
             self.store.root(),
             client,
@@ -317,6 +317,10 @@ impl ContentJobs {
                 };
                 row.error_code = match &terminal {
                     ExitProof::Failed(error) => Some(error_code(error).into()),
+                    // Keep why it stopped, so the reader is not left with an unexplained pause.
+                    _ if row.state == JobState::Paused => {
+                        row.error_code.take().filter(|code| code == WAITING_NETWORK)
+                    }
                     _ => None,
                 };
                 row.claimed = false;

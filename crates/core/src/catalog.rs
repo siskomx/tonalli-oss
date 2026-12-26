@@ -40,6 +40,14 @@ pub struct CatalogEntry {
     pub url: String,
 }
 
+impl CatalogEntry {
+    /// Publisher terms a person must accept before the download starts. Kept here because released
+    /// apps refuse a signed catalog with fields they do not know.
+    pub fn terms(&self) -> Option<&'static str> {
+        (self.kind == CatalogKind::Model && self.id.starts_with("medgemma-")).then_some("medgemma")
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {

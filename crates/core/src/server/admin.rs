@@ -40,6 +40,8 @@ pub(super) struct Preferences {
     // Omitted while following the device, so older versions can still read the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<Language>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    any_network: bool,
 }
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,6 +64,7 @@ impl Default for Preferences {
             show_maps: true,
             show_notes: true,
             language: None,
+            any_network: false,
         }
     }
 }
@@ -356,8 +359,10 @@ pub(super) async fn update(
             return Err(CONFLICT);
         }
         let language = document.preferences.language;
+        let any_network = document.preferences.any_network;
         document.preferences = preferences;
         document.preferences.language = language;
+        document.preferences.any_network = any_network;
         document.preferences.revision = document
             .preferences
             .revision
@@ -384,4 +389,34 @@ pub(super) async fn language(
         serde_json::to_value(&document.preferences).map_err(|_| UNAVAILABLE)
     })
     .await
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct NetworkChoice {
+    any_network: bool,
+}
+/// Can cost money, so an Admin password protects it when one is set.
+pub(super) async fn network(
+    State(state): State<Arc<ServerState>>,
+    headers: HeaderMap,
+    Json(choice): Json<NetworkChoice>,
+) -> Response {
+    let token = headers
+        .get("x-tonalli-admin")
+        .and_then(|x| x.to_str().ok())
+        .unwrap_or("")
+        .to_owned();
+    work(state, move |state, session, path, document| {
+        if !state.admin.authorized(session, &token) {
+            return Err(LOCKED);
+        }
+        document.preferences.any_network = choice.any_network;
+        save(path, document)?;
+        serde_json::to_value(&document.preferences).map_err(|_| UNAVAILABLE)
+    })
+    .await
+}
+/// Read by the native download workers. Unreadable settings mean the cautious default.
+pub(crate) fn any_network(root: &Path) -> bool {
+    document(root).is_ok_and(|(_lock, _, document)| document.preferences.any_network)
 }

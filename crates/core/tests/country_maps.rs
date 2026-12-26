@@ -54,11 +54,34 @@ fn stale_native_stop_cannot_pause_a_new_country_attempt() {
     assert_eq!(maps.list().unwrap()[0].state, "paused");
 }
 #[test]
+fn a_map_without_a_permitted_connection_says_why_until_it_is_resumed() {
+    let root = tempfile::tempdir().unwrap();
+    let maps = CountryMaps::open(root.path().to_owned()).unwrap();
+    let ticket = maps.prepare("mx", 8, true).unwrap();
+    let run = maps.claim(ticket.clone()).unwrap();
+    maps.wait_for_network(&ticket).unwrap();
+    let client = reqwest::blocking::Client::new();
+    let _ = maps.execute(&run, &client);
+    maps.finish(run).unwrap();
+    let row = maps.list().unwrap().remove(0);
+    assert_eq!(row.state, "paused");
+    assert_eq!(row.error.as_deref(), Some("waiting_wifi"));
+    maps.prepare("mx", 8, true).unwrap();
+    assert_eq!(maps.list().unwrap()[0].error, None);
+}
+#[test]
 fn native_map_admission_is_single_owner_and_cancel_fences_stale_dispatch() {
     let root = tempfile::tempdir().unwrap();
     let maps = CountryMaps::open(root.path().to_owned()).unwrap();
     assert!(maps.prepare("../notes", 8, true).is_err());
     assert!(maps.prepare("mx", 8, false).is_err());
+    // Only levels a device can really prepare are offered or accepted.
+    let offered = maps.options().unwrap();
+    assert!(offered.iter().any(|map| (map.id, map.zoom) == ("mx", 15)));
+    for id in ["us", "ca"] {
+        assert!(!offered.iter().any(|map| (map.id, map.zoom) == (id, 15)));
+        assert!(maps.prepare(id, 15, true).is_err());
+    }
     let ticket = maps.prepare("mx", 8, true).unwrap();
     assert!(maps.prepare("ca", 8, true).is_err());
     maps.control("mx", true).unwrap();

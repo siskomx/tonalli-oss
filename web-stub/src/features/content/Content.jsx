@@ -8,6 +8,8 @@ import { formatBytes } from './format.js';
 import useDownloads from './useDownloads.js';
 import ContentSelector from './ContentSelector.jsx';
 import ActiveDownloads from './ActiveDownloads.jsx';
+import ModelRequirements, { tooSmall } from './ModelRequirements.jsx';
+import { entryFit } from './fit.js';
 import StorageProjectionBar from './StorageProjectionBar.jsx';
 import NearbyCopies from './NearbyCopies.jsx';
 import RemoteCopy from '../library/RemoteCopy.jsx';
@@ -23,6 +25,7 @@ export default function Content() {
   const downloads = useDownloads({ csrf, enabled: catalog.data?.downloadAvailable === true });
   const [selected, setSelected] = useState(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(null), [removeId, setRemoveId] = useState(null), [tab, setTab] = useState('catalog');
+  const [accepted, setAccepted] = useState(false);
   const command = useRef(null), alive = useRef(true), lastStates = useRef(new Map());
   const entry = catalog.data?.entries.find(item => item.id === selected);
   const budget = useQuery({ queryKey: ['content-preflight', csrf, selected, catalog.data?.revision],
@@ -76,22 +79,27 @@ export default function Content() {
   const titles = Object.fromEntries([...jobs.map(job => ({ id: job.entryId, title: t('content.previousDownload') })),
     ...catalog.data.installed, ...catalog.data.entries].map(item => [item.id, item.title]));
   const browse = <>
-    <ContentSelector entries={catalog.data.entries} selectedId={selected} onSelect={id => { setSelected(id); setError(null); }} disabled={busy} t={t} language={language} />
+    <ContentSelector entries={catalog.data.entries} selectedId={selected} onSelect={id => { setSelected(id); setAccepted(false); setError(null); }} disabled={busy} t={t} language={language} />
     {catalog.data.entries.length === 0 && <p>{t('content.catalogEmpty')}</p>}
     {entry && <div className="space-y-3">
       <h2 className="font-semibold">{entry.title}</h2>
+      {entry.kind === 'zim' && entryFit(entry) && <p className="text-sm">{t('fit.book', { bytes: formatBytes(entry.fit.neededBytes, language) })}
+        {entry.bytes > 5e9 && ` ${t('fit.slowSearch')}`}</p>}
+      <ModelRequirements entry={entry} accepted={accepted} onAccept={setAccepted} t={t} language={language} />
       {catalog.data.downloadAvailable && (budget.data ? <StorageProjectionBar budget={budget.data} t={t} language={language} />
         : <p role={budget.error ? 'alert' : 'status'}>{budget.error ? t(errorKey(budget.error.code, t)) : t('app.loading')}</p>)}
       <div className="flex flex-wrap gap-3">
         {catalog.data.downloadAvailable && <button type="button" className="chat-control" disabled={busy || budget.isFetching} onClick={() => budget.refetch()}>{t('content.checkStorage')}</button>}
-        <button type="button" className="chat-control" disabled={busy || active || !downloads.data || !catalog.data.downloadAvailable || !budget.data?.allowed || budget.isFetching}
-          onClick={() => { setTab('downloads'); void run(signal => startDownload(entry.id, catalog.data.revision, csrf, signal)); }}>{t(entry.installedVersion && entry.installedVersion !== entry.version ? 'content.update' : 'content.download')}</button>
+        <button type="button" className="chat-control" disabled={busy || active || !downloads.data || !catalog.data.downloadAvailable || !budget.data?.allowed || budget.isFetching
+            || tooSmall(entry) || Boolean(entry.terms) && !accepted}
+          onClick={() => { setTab('downloads'); void run(signal => startDownload(entry.id, catalog.data.revision, csrf, signal, undefined, accepted)); }}>{t(entry.installedVersion && entry.installedVersion !== entry.version ? 'content.update' : 'content.download')}</button>
       </div>
     </div>}
   </>;
   const downloadsPanel = <div className="space-y-3"><h2 className="font-semibold">{t('content.downloads')}</h2>
       {downloads.error && <p role="alert">{t(errorKey(downloads.error.code, t))}</p>}
-      {!downloads.data && !downloads.error ? <p role="status">{t('app.loading')}</p> : <ActiveDownloads jobs={jobs} titles={titles} busy={busy} t={t} language={language}
+      {!downloads.data && !downloads.error ? <p role="status">{t('app.loading')}</p> : <ActiveDownloads jobs={jobs} titles={titles}
+          networkLink={<Link className="underline" to="/settings?tab=updates">{t('content.networkSettings')}</Link>} busy={busy} t={t} language={language}
         onAction={(id, action) => run(signal => controlJob(id, action, csrf, signal))} />}
       {downloads.data && jobs.length === 0 && <p>{t('content.jobsEmpty')}</p>}
       <button type="button" className="chat-control" disabled={busy} onClick={() => downloads.invalidate()}>{t('content.refresh')}</button>

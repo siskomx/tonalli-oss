@@ -4,8 +4,6 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.PersistableBundle
 import java.io.File
 import uniffi.tonalli_core.*
@@ -34,10 +32,11 @@ internal object NativeMaps {
                         val scheduler = app.getSystemService(JobScheduler::class.java)
                         if (!scheduler.canRunUserInitiatedJobs() || ticket.epoch > Long.MAX_VALUE.toULong()) return@synchronized false
                         val extras = PersistableBundle().apply { putString("country", ticket.id); putLong("epoch", ticket.epoch.toLong()) }
-                        val network = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+                        // The server keeps this callback after attach() closes its handle.
+                        val maps = open(app)
+                        val any = try { mapsAnyNetwork(maps) } finally { maps.destroy() }
                         val job = JobInfo.Builder(JOB_ID, ComponentName(app, MapDownloadService::class.java))
-                            .setExtras(extras).setUserInitiated(true).setRequiredNetwork(network).build()
+                            .setExtras(extras).setUserInitiated(true).setRequiredNetwork(DownloadNetwork.request(any)).build()
                         scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
                     } catch (_: Exception) { false }
                 }

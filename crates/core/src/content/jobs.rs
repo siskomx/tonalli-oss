@@ -20,6 +20,9 @@ use std::{
 use storage::{invalid, Ledger, Paths, Row, MAX_JOBS};
 use thiserror::Error;
 
+/// No permitted connection: the existing catalog code, which the UI explains.
+pub(super) const WAITING_NETWORK: &str = "waiting_wifi";
+
 #[derive(Clone, Debug, Error)]
 pub enum JobError {
     #[error("Content job is busy")]
@@ -562,6 +565,27 @@ impl ContentJobs {
                 })?;
         run.lease.take();
         Ok(result)
+    }
+
+    /// Native found no connection it may use: pause and record that reason.
+    pub fn wait_for_network(&self, ticket: &JobTicket) -> Result<JobSnapshot, JobError> {
+        self.request_ticket(ticket, JobAction::Pause)?;
+        self.update(|ledger, verified| {
+            let row = ledger
+                .jobs
+                .iter_mut()
+                .find(|row| row.id == ticket.id && row.epoch == ticket.epoch)
+                .ok_or(JobError::StaleAttempt)?;
+            if row.intent == Some(JobAction::Pause) {
+                row.error_code = Some(WAITING_NETWORK.into());
+            }
+            verified.snapshot(row)
+        })
+    }
+
+    /// The owner chose to download over any connection, including paid mobile data.
+    pub fn any_network(&self) -> bool {
+        crate::server::any_network(self.store.root())
     }
 
     /// Explicit native reconciliation only. The host must first confirm there is no matching

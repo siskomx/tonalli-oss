@@ -1,4 +1,4 @@
-//! Per-attempt Windows Wi-Fi selection, client binding and DNS ownership.
+//! Per-attempt Windows Wi-Fi or cable selection, client binding and DNS ownership.
 #[cfg(windows)]
 #[path = "network/adapters.rs"]
 mod adapters;
@@ -10,10 +10,17 @@ struct Identity {
     index: u32,
     luid: u64,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    Wifi,
+    Wired,
+    /// Mobile data, VPNs and virtual adapters: only with the owner's "any connection" choice.
+    Other,
+}
 #[derive(Clone, Copy)]
 struct Adapter {
     identity: Identity,
-    ieee80211: bool,
+    kind: Kind,
     operational: bool,
     connected: bool,
 }
@@ -43,14 +50,14 @@ impl WifiLease {
         let identity = adapters
             .iter()
             .filter(|a| {
-                a.ieee80211
+                a.kind != Kind::Other
                     && a.operational
                     && a.connected
                     && a.identity.index != 0
                     && a.identity.luid != 0
             })
+            .min_by_key(|a| (a.kind, a.identity.index, a.identity.luid))
             .map(|a| a.identity)
-            .min_by_key(|i| (i.index, i.luid))
             .ok_or(NetworkError::WaitingWifi)?;
         Ok(Self {
             identity,
@@ -60,10 +67,9 @@ impl WifiLease {
     }
     fn observe(&self, adapters: &[Adapter]) -> Result<(), NetworkError> {
         use std::sync::atomic::Ordering;
-        if !adapters
-            .iter()
-            .any(|a| a.identity == self.identity && a.ieee80211 && a.operational && a.connected)
-        {
+        if !adapters.iter().any(|a| {
+            a.identity == self.identity && a.kind != Kind::Other && a.operational && a.connected
+        }) {
             self.revoked.store(true, Ordering::Release);
         }
         if self.revoked.load(Ordering::Acquire) {
@@ -131,41 +137,49 @@ pub(crate) fn client(
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn adapter(index: u32, luid: u64, wifi: bool) -> Adapter {
+    fn adapter(index: u32, luid: u64, kind: Kind) -> Adapter {
         Adapter {
             identity: Identity { index, luid },
-            ieee80211: wifi,
+            kind,
             operational: true,
             connected: true,
         }
     }
     #[test]
-    fn no_wifi_never_selects_an_operational_ethernet_or_cellular_fallback() {
+    fn a_cable_is_used_without_wifi_but_mobile_and_virtual_adapters_never_are() {
+        let cable = adapter(2, 20, Kind::Wired);
+        let wifi = adapter(9, 90, Kind::Wifi);
+        let selected = |adapters: &[Adapter]| WifiLease::from_adapters(adapters).unwrap().identity;
+        assert_eq!(
+            selected(&[adapter(1, 10, Kind::Other), cable]),
+            cable.identity
+        );
+        assert_eq!(selected(&[cable, wifi]), wifi.identity);
         assert!(matches!(
-            WifiLease::from_adapters(&[adapter(2, 20, false), adapter(3, 30, false)]),
+            WifiLease::from_adapters(&[adapter(2, 20, Kind::Other), adapter(3, 30, Kind::Other)]),
             Err(NetworkError::WaitingWifi)
         ));
-        let mut down = adapter(4, 40, true);
+        let mut down = adapter(4, 40, Kind::Wifi);
         down.operational = false;
         assert!(matches!(
             WifiLease::from_adapters(&[down]),
             Err(NetworkError::WaitingWifi)
         ));
         assert!(matches!(
-            WifiLease::from_adapters(&[adapter(0, 40, true), adapter(4, 0, true)]),
+            WifiLease::from_adapters(&[adapter(0, 40, Kind::Wifi), adapter(4, 0, Kind::Wifi)]),
             Err(NetworkError::WaitingWifi)
         ));
     }
     #[test]
     fn captured_identity_not_enumeration_order_is_retained_and_loss_is_sticky() {
-        let wifi = adapter(4, 40, true);
-        let second = adapter(5, 50, true);
+        let wifi = adapter(4, 40, Kind::Wifi);
+        let second = adapter(5, 50, Kind::Wifi);
         let lease = WifiLease::from_adapters(&[second, wifi]).unwrap();
         assert_eq!(lease.identity, wifi.identity);
         assert_eq!(lease.observe(&[wifi, second]), Ok(()));
         // Same index now belongs to a different adapter, including a non-Wi-Fi one.
         assert_eq!(
-            lease.observe(&[adapter(4, 99, false), second]),
+            lease.observe(&[adapter(4, 99, Kind::Other), second]),
             Err(NetworkError::Revoked)
         );
         assert_eq!(lease.observe(&[wifi, second]), Err(NetworkError::Revoked));

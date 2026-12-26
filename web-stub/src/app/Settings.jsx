@@ -7,6 +7,7 @@ import Tabs from '../ui/Tabs.jsx';
 import Sharing from './Sharing.jsx';
 import TvSharing from './TvSharing.jsx';
 import AdminSettings from './AdminSettings.jsx';
+import DownloadNetwork from './DownloadNetwork.jsx';
 import RemoteLibrary from './RemoteLibrary.jsx';
 import NotificationNotice from './NotificationNotice.jsx';
 import ChatConnections from '../features/room/ChatConnections.jsx';
@@ -48,6 +49,7 @@ export default function Settings() {
   </>;
   const updates = <>
     {canManageAi && <React.Suspense fallback={<p role="status">{t('app.loading')}</p>}><ModelSettings /></React.Suspense>}
+    {canManageMaps && <DownloadNetwork />}
     {canManageMaps && <UpdateSettings />}
   </>;
   const advanced = <>

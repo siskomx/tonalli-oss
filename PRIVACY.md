@@ -18,9 +18,9 @@ Only when you ask it to:
 
 | You do this | Tonalli contacts |
 | --- | --- |
-| Download a book from the catalog | The Kiwix mirror `ftp.nluug.nl` |
-| Download an AI model | `huggingface.co`, including its download servers |
-| Download a country map | `build-metadata.protomaps.dev` and `build.protomaps.com` |
+| Download a book from the catalog | The Kiwix mirror `ftp.nluug.nl`. If it fails: `download.kiwix.org` and the mirrors it chooses, `mirror.accum.se`, `ftp.fau.de`, `mirrors.dotsrc.org`, `dumps.wikimedia.org`, `ftpmirror.your.org` |
+| Download an AI model | `huggingface.co`, including its download servers. If it fails: `modelscope.cn`, `modelers.cn` and `hub.opencsg.com` (in China) and their download servers, `hf.huggingbay.xyz`, `hf-mirror.com` |
+| Download a country map | `build-metadata.protomaps.dev` and `build.protomaps.com`. If they fail: `data.source.coop` |
 | Turn on **Check for updates** (off by default) | GitHub, at the update address you entered |
 | Connect to a chat server | The server address you entered |
 

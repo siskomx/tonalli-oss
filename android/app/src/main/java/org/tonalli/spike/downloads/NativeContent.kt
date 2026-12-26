@@ -4,8 +4,6 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.PersistableBundle
 import java.io.File
 import java.util.concurrent.Executors
@@ -67,10 +65,8 @@ internal object NativeContent {
             if (!scheduler.canRunUserInitiatedJobs()) return@synchronized ContentDispatch.REJECTED
             // Scheduling replaces this app-owned fixed slot; old callbacks remain epoch-fenced.
             val extras = PersistableBundle().apply { putString(ID, ticket.id); putLong(EPOCH, ticket.epoch.toLong()) }
-            val network = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, ContentDownloadService::class.java))
-                .setExtras(extras).setUserInitiated(true).setRequiredNetwork(network).build()
+                .setExtras(extras).setUserInitiated(true).setRequiredNetwork(DownloadNetwork.request(contentAnyNetwork(owner))).build()
             if (scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS) ContentDispatch.ACCEPTED else ContentDispatch.REJECTED
         } catch (_: Exception) { ContentDispatch.UNCERTAIN }
     }

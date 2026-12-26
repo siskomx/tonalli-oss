@@ -9,6 +9,9 @@ const headers = (csrf) => ({ 'Content-Type': 'application/json', 'X-Tonalli-CSRF
 const failure = (response) => new Error(response.status === 401 || response.status === 403 ? 'chat.session'
   : response.status === 503 ? 'chat.unavailable' : 'chat.failed');
 
+/** Health model: always shown with a warning, and given room to finish an answer. */
+export const isHealthModel = model => typeof model === 'string' && model.startsWith('medgemma-');
+
 export async function loadModel(csrf, signal, fetcher = globalThis.fetch) {
   const response = await fetcher('/api/ai/model', { credentials: 'same-origin', cache: 'no-store', headers: headers(csrf), signal });
   if (!response.ok) throw failure(response);
@@ -73,7 +76,7 @@ export async function streamChat({ requestId, model, question, messages = [{ rol
     || messages.reduce((bytes, message) => bytes + new TextEncoder().encode(message.content).length, 0) > 65536 - '\n/no_think'.length) throw new Error('chat.contextFull');
   if (pack !== undefined && (!/^[A-Za-z0-9_-]{1,128}$/.test(pack) || new TextEncoder().encode(messages.at(-1).content).length > 4096)) throw new Error('chat.failed');
   const response = await fetcher('/api/ai/chat', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-    headers: headers(csrf), body: JSON.stringify({ request_id: requestId, model, messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: 128, ...(pack === undefined ? {} : { pack }) }), signal });
+    headers: headers(csrf), body: JSON.stringify({ request_id: requestId, model, messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: isHealthModel(model) ? 512 : 128, ...(pack === undefined ? {} : { pack }) }), signal });
   if (!response.ok || !response.body) {
     if (response.status === 503) {
       const body = await response.json().catch(() => null);

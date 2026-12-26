@@ -9,6 +9,8 @@ use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::LlamaChatMessage;
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::token::{logit_bias::LlamaLogitBias, LlamaToken};
+use llama_cpp_2::vocab::LlamaVocab;
 use llama_cpp_2::DecodeError;
 
 use super::super::model::{backend, Resources};
@@ -157,6 +159,42 @@ fn text(
     Ok(true)
 }
 
+/// Gemma's own chat format for plain text without thinking; the tokenizer adds the opening BOS.
+/// llama.cpp's built-in formatter does not know Gemma 4's turn markers, and for both versions the
+/// Qwen switch that callers add must not reach the model as part of the question.
+pub(super) fn gemma_prompt(architecture: &str, messages: &[ChatMessage]) -> Option<String> {
+    let (open, close) = match architecture {
+        "gemma3" => ("<start_of_turn>", "<end_of_turn>"),
+        "gemma4" => ("<|turn>", "<turn|>"),
+        _ => return None,
+    };
+    let mut prompt = String::new();
+    for message in messages {
+        let role = if message.role == "assistant" {
+            "model"
+        } else {
+            "user"
+        };
+        let content = message.content.trim();
+        let content = content.strip_suffix("/no_think").unwrap_or(content).trim();
+        prompt.push_str(&format!("{open}{role}\n{content}{close}\n"));
+    }
+    prompt.push_str(&format!("{open}model\n"));
+    Some(prompt)
+}
+
+/// MedGemma 1.5 sometimes opens a long hidden plan with this token. It can use up the whole answer
+/// before saying anything useful, so the token is never sampled.
+fn thinking_token(architecture: &str, vocab: &LlamaVocab) -> Option<LlamaToken> {
+    if architecture != "gemma3" {
+        return None;
+    }
+    match vocab.tokenize(b"<unused94>", false, true)[..] {
+        [token] => Some(token),
+        _ => None,
+    }
+}
+
 fn infer(
     resources: &Resources,
     job: &Arc<Job>,
@@ -168,17 +206,24 @@ fn infer(
         return Ok(GenerationEnd::Cancelled);
     }
     let model = &resources.native;
-    let template = model.chat_template(None).map_err(native_error)?;
-    let messages = messages
-        .iter()
-        .map(|message| {
-            LlamaChatMessage::new(message.role.clone(), message.content.clone())
-                .map_err(native_error)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let rendered = model
-        .apply_chat_template(&template, &messages, true)
-        .map_err(native_error)?;
+    let architecture = model
+        .meta_val_str("general.architecture")
+        .unwrap_or_default();
+    let rendered = if let Some(prompt) = gemma_prompt(&architecture, messages) {
+        prompt
+    } else {
+        let template = model.chat_template(None).map_err(native_error)?;
+        let messages = messages
+            .iter()
+            .map(|message| {
+                LlamaChatMessage::new(message.role.clone(), message.content.clone())
+                    .map_err(native_error)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        model
+            .apply_chat_template(&template, &messages, true)
+            .map_err(native_error)?
+    };
     if rendered.len() > 128 * 1024 {
         return Err(native_error("rendered prompt exceeds byte limit"));
     }
@@ -241,7 +286,12 @@ fn infer(
         }
     }
     stats.prefill_us = micros(prefill);
+    let blocked: Vec<_> = thinking_token(&architecture, &vocab)
+        .map(|token| LlamaLogitBias::new(token, f32::NEG_INFINITY))
+        .into_iter()
+        .collect();
     let mut sampler = LlamaSampler::chain_simple([
+        LlamaSampler::logit_bias(model.n_vocab(), &blocked),
         LlamaSampler::top_k(20),
         LlamaSampler::top_p(0.8, 1),
         LlamaSampler::temp(0.7),

@@ -115,6 +115,7 @@ impl Manager {
                 (entry, readable)
             })
             .collect::<Vec<_>>();
+        let available = self.store.available_bytes()?;
         let entries = self
             .catalog
             .entries()
@@ -128,6 +129,7 @@ impl Manager {
                     "language":entry.language, "version":entry.version, "bytes":entry.bytes,
                     "installedVersion":current.map(|(installed, _)| installed.version.as_str()),
                     "installedReadable":current.map(|(_, readable)| *readable),
+                    "memory":memory(entry), "terms":entry.terms(), "fit":fit(entry, available),
                 })
             })
             .collect::<Vec<_>>();
@@ -147,6 +149,37 @@ impl Manager {
 pub(super) struct EntryRequest {
     entry_id: String,
     catalog_revision: u64,
+    #[serde(default)]
+    terms_accepted: bool,
+}
+
+/// What a model needs from this device; null for other content and builds without AI.
+fn memory(entry: &crate::catalog::CatalogEntry) -> Value {
+    #[cfg(feature = "ai")]
+    if entry.kind == CatalogKind::Model {
+        if let Some(needed) = crate::ai::memory_requirement(entry.bytes) {
+            return json!({"deviceBytes":needed.device_bytes, "freeBytes":needed.free_bytes,
+                "thisDeviceBytes":crate::ai::device_memory()});
+        }
+    }
+    let _ = entry;
+    Value::Null
+}
+
+/// Whether this entry suits the device; null for bundled maps, which are not installed this way.
+fn fit(entry: &crate::catalog::CatalogEntry, available: u64) -> Option<crate::fit::Fit> {
+    match entry.kind {
+        CatalogKind::Zim => Some(crate::fit::book(entry.bytes, available)),
+        CatalogKind::Model => {
+            #[cfg(feature = "ai")]
+            let memory = crate::ai::device_memory()
+                .zip(crate::ai::memory_requirement(entry.bytes).map(|needed| needed.device_bytes));
+            #[cfg(not(feature = "ai"))]
+            let memory = None;
+            Some(crate::fit::model(entry.bytes, available, memory))
+        }
+        _ => None,
+    }
 }
 
 fn manager(state: &ServerState) -> Option<Arc<Manager>> {
@@ -307,6 +340,15 @@ pub(super) async fn start(
         };
         if body.catalog_revision != manager.catalog.revision() {
             return error(StatusCode::CONFLICT, "catalog_changed");
+        }
+        if !body.terms_accepted
+            && manager
+                .catalog
+                .entries()
+                .iter()
+                .any(|entry| entry.id == body.entry_id && entry.terms().is_some())
+        {
+            return error(StatusCode::CONFLICT, "terms_required");
         }
         let budget = match manager.store.preflight(&manager.catalog, &body.entry_id) {
             Ok(value) => value,

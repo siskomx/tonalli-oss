@@ -97,7 +97,8 @@ impl Fixture {
         let payload=serde_json::to_vec(&json!({"schema_version":1,"revision":1,"entries":[{
             "id":"test-en","title":"Synthetic archive","kind":"zim","language":"en","version":"r1",
             "bytes":bytes.len(),"sha256":format!("{:x}",Sha256::digest(&bytes)),"url":"https://download.kiwix.org/zim/wikipedia/cached-test.zim"
-        }]})).unwrap();
+        },{"id":"medgemma-test","title":"Synthetic model","kind":"model","language":"en","version":"r1",
+            "bytes":4096,"sha256":"00".repeat(32),"url":"https://huggingface.co/a/b/resolve/main/m.gguf"}]})).unwrap();
         let catalog = Arc::new(
             Catalog::verify(
                 &payload,
@@ -488,4 +489,24 @@ fn native_jobs_routes_reject_unsigned_authority_and_wrong_session_context() {
     );
     assert!(native.calls.lock().unwrap().is_empty());
     assert!(!f.root.path().join("private/notes.db").exists());
+}
+
+#[test]
+fn a_model_with_publisher_terms_starts_only_after_they_are_accepted() {
+    let f = Fixture::new();
+    let native = f.attach(Dispatch::Accept);
+    let start = |body: Value| {
+        f.request(Method::POST, "/api/content/jobs")
+            .json(&body)
+            .send()
+            .unwrap()
+    };
+    let refused = start(json!({"entryId":"medgemma-test","catalogRevision":1}));
+    assert_eq!(refused.status(), 409);
+    assert_eq!(refused.json::<Value>().unwrap()["error"], "terms_required");
+    assert!(native.calls.lock().unwrap().is_empty());
+    let accepted =
+        start(json!({"entryId":"medgemma-test","catalogRevision":1,"termsAccepted":true}));
+    assert_eq!(accepted.status(), 200);
+    assert_eq!(native.calls.lock().unwrap().len(), 1);
 }
