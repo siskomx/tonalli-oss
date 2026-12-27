@@ -5539,7 +5539,9 @@ name = "tonalli-mesh-gateway"
 version = "0.1.0-preview.6"
 dependencies = [
  "btleplug",
+ "chacha20poly1305",
  "fs2",
+ "getrandom 0.4.3",
  "meshtastic",
  "serde",
  "sha2",
