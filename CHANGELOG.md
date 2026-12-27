@@ -18,15 +18,17 @@ Nothing yet.
   other public copies and continues where it stopped. Every book and model is still checked before use.
 - A setting to download over any connection, including mobile data and VPN. It is off at first.
 
-- **MedGemma 2, an optional health AI from Google** (experimental; appears once the next catalog is signed).
+- **MedGemma 2, an optional health AI from Google** (experimental).
   It needs a device with 16 GB of memory and asks you to accept its terms and limits first. It is not a doctor.
 - **Labels for what suits your device.** Books, AI models and maps show whether they fit, using the free
   space and memory of this device. What does not fit is listed apart, with the reason.
-- **MedGemma 1.5, a lighter health AI** for devices with 8 GB (experimental; same condition). It gave dangerous
+- **MedGemma 1.5, a lighter health AI** for devices with 8 GB (experimental). It gave dangerous
   answers about medicine doses and children when we tried it. The app says so before the download and in chat.
 - **Translate**, a new screen that translates short texts on this device between Spanish, English, French,
-  Portuguese, German, Italian and Chinese (experimental; same condition). It uses its own 1.3 GB AI model.
+  Portuguese, German, Italian and Chinese (experimental). It uses its own 1.3 GB AI model.
 - Every AI model now shows the memory it needs before you download it, and says if your device has too little.
+- **New books in the catalog:** six in Spanish about general topics, medicine, mathematics, study and travel, Vikidia for
+  children, and Wikipedia in Simple English.
 - **ESP32 messengers (experimental).** Firmware for a 4-inch LCDWIKI E32R40T board: encrypted text between boards, alerts,
   location, a page for browsers and signed updates over Wi-Fi. See `experiments/cyd-messenger`.
 - Chat -> People by radio connects to these boards over Wi-Fi, Bluetooth or USB, uses whichever works and reconnects by

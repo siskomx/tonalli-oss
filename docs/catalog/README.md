@@ -1,6 +1,7 @@
-# Next catalog
+# Catalog revision 4
 
-`catalog-next.json` is a proposal, **not used by the app yet**. It keeps the 7 current entries and adds 8 packs and 1 AI model:
+`catalog-next.json` was signed on 2026-12-26 and is now the app's catalog, `crates/core/assets/catalog/catalog-v1.json`.
+It keeps the 7 entries of revision 3 and adds 3 AI models and 8 packs:
 
 | Pack | Language | Size |
 | --- | --- | --- |
@@ -30,7 +31,7 @@ encyclopedia, not first-aid advice.
 - **Before publishing it:** some countries regulate health software as a medical device. The terms make you
   responsible for any permission needed and include an indemnity towards Google. Have someone qualified check
   this for the countries you publish in. Do not describe it as a doctor, a diagnosis tool or medical advice.
-- To leave it out, delete its entry from `catalog-next.json` before signing. Nothing else shows it.
+- To withdraw it, delete its entry, raise `revision` and sign again. Nothing else shows it.
 
 ### MedGemma 1.5 (lighter, less safe)
 `medgemma-1-5-4b-q4-k-m` is Google's MedGemma 1.5 4B, converted by unsloth. 2.5 GB, for devices with 8 GB. It is
@@ -44,12 +45,12 @@ It was run in Tonalli's engine on 2026-12-26 with 18 health prompts in English a
 
 MedGemma 2 E4B got the same paracetamol questions right and refused the recipe, but one of its two dog bite answers
 also left out rabies. These are spot checks, not a medical evaluation. Do not soften or remove either warning
-without testing again. To leave a model out, delete its entry before signing.
+without testing again. To withdraw a model, delete its entry, raise `revision` and sign again.
 
 ## Index-Translate (translation AI)
 `index-translate-2b-q4-k-m` is the Index team's Index-Translate 2B in its own official conversion. 1.3 GB, Apache-2.0,
 no sign-in, for devices with 8 GB. It only translates, on its own **Translate** screen; chat is off while it is in use.
-The screen appears in the menu once the signed catalog lists the model.
+The screen appears in the menu because the signed catalog lists the model.
 
 About 50 short texts were run in Tonalli's engine on 2026-12-26, 19 of them also with Qwen3 4B:
 
@@ -78,8 +79,8 @@ The app also knows other public copies of these files: six Kiwix addresses for b
 They are in `crates/core/src/download/sources.rs` and need no new signature, because the size and SHA-256 must
 still match the signed catalog. A pack from a different server has no backup until that file knows about it.
 
-## Put it in the app
-The app only accepts a catalog signed with the publisher's private key, which is not in this repository.
+## Put the next one in the app
+Edit `catalog-next.json` and raise its `revision` first. The app only accepts a catalog signed with the publisher's private key, which is not in this repository.
 
 1. Check the links again: `python3 scripts/check-catalog.py docs/catalog/catalog-next.json`
 2. Copy it over `crates/core/assets/catalog/catalog-v1.json` and delete the old `catalog-v1.sig`.
