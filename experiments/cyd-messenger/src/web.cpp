@@ -32,7 +32,8 @@ int updateCode = 0, shownPercent = -1; bool settled = false;
 struct Line { uint32_t id; std::string from, text; bool mine; };
 std::deque<Line> lines;  // the newest, up to kMaxKept bytes, in memory only
 constexpr size_t kMaxKept = 4000;
-uint32_t lastId = 0, pin = 0, pinUntil = 0, pinNext = 0;
+uint32_t lastId = 0, pin = 0, pinUntil = 0, pinAt = 0, pinWrong = 0;
+bool pinAsked = false;
 int pinTries = 0;
 String token;  // one login for all browsers, until the board restarts or the page is turned off
 bool on = false, running = false;
@@ -51,7 +52,7 @@ $('textLabel').textContent=T('Message','Mensaje');$('sendButton').textContent=T(
 let last=0,updating=false,loaded=false,lost=false;const post=(path,body='')=>fetch(path,{method:'POST',headers:{'X-Cyd':'1','Content-Type':'text/plain'},body});const note=t=>$('note').textContent=t;
 async function poll(){if(updating)return void setTimeout(poll,2000);try{const r=await fetch('/messages?after='+last);if(r.status===401){$('login').hidden=false;$('chat').hidden=true;return;}const v=await r.json();if($('chat').hidden)note('');$('login').hidden=true;$('chat').hidden=false;$('title').textContent=v.name;$('version').textContent='Firmware '+v.version;if(!loaded){loaded=true;$('source').value=v.source;}if(!$('name').value)$('name').value=v.name;if(last>v.last){last=0;$('list').replaceChildren();}
 for(const m of v.messages){last=m.id;const a=document.createElement('article'),s=document.createElement('small'),p=document.createElement('div');if(m.mine)a.className='mine';s.textContent=m.from;p.textContent=m.text;a.append(s,p);$('list').append(a);a.scrollIntoView();}if(lost){lost=false;note('');}}catch{lost=true;note(T('The board does not answer.','La placa no responde.'));}setTimeout(poll,2000);}
-$('ask').onclick=async()=>{const r=await post('/pin');note(r.ok?T('Look at the board.','Mira la placa.'):T('Wait a moment and try again.','Espera un momento e intenta de nuevo.'));};
+$('ask').onclick=async()=>{const r=await post('/pin');note(r.ok?T('Look at the board.','Mira la placa.'):T('Wait and try again. After many wrong tries the wait is longer; restarting the board clears it.','Espera e intenta de nuevo. Tras muchos errores la espera es mayor; reiniciar la placa la quita.'));};
 $('enter').onsubmit=async e=>{e.preventDefault();const r=await post('/login',$('pin').value);$('pin').value='';if(r.ok){last=0;$('list').replaceChildren();poll();}else note(T('That PIN is not right, or it expired.','El PIN no es correcto o ya venció.'));};
 $('send').onsubmit=async e=>{e.preventDefault();const r=await post('/send',$('text').value);if(r.ok)$('text').value='';else note(T('Not sent.','No se envió.'));};
 $('rename').onsubmit=async e=>{e.preventDefault();const r=await post('/name',$('name').value);note(r.ok?T('Saved.','Guardado.'):T('Not saved.','No se guardó.'));};
@@ -160,14 +161,15 @@ void routes() {
     });
     server.on("/pin", HTTP_POST, [] {
         if (!ours()) return;
-        if (int32_t(millis() - pinNext) < 0) return reply(429);
-        pinNext = millis() + 15000; pinUntil = millis() + 120000; pinTries = 5;
+        if (pinAsked && millis() - pinAt < cyd::pinWait(pinWrong)) return reply(429);
+        pinAsked = true; pinAt = millis(); pinUntil = millis() + 120000; pinTries = 5;
         pin = 100000 + esp_random() % 900000; showPin(pin); reply(204);
     });
     server.on("/login", HTTP_POST, [] {
         if (!ours()) return;
-        if (!pin || pinTries-- <= 0 || server.arg("plain") != String(pin)) { if (pinTries <= 0) hidePin(); return reply(403); }
-        hidePin();
+        if (!pin) return reply(403);
+        if (server.arg("plain") != String(pin)) { pinWrong++; if (--pinTries <= 0) hidePin(); return reply(403); }
+        hidePin(); pinWrong = 0;
         if (!token.length()) for (int i = 0; i < 4; i++) { char h[9]; snprintf(h, sizeof h, "%08x", unsigned(esp_random())); token += h; }
         server.sendHeader("Set-Cookie", "cyd=" + token + "; HttpOnly; SameSite=Strict; Path=/"); reply(204);
     });

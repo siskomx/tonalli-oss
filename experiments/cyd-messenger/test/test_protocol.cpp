@@ -144,6 +144,7 @@ int main() {
       uint32_t n = 0; std::string ok("R\x04\x03\x02\x01", 5);
       CHECK(receipt(0x80000005, ok) && l.takeReceipt(n) && n == 0x01020304 && !l.takeReceipt(n) && !l.takeAnswer(g));
       CHECK(!receipt(7, ok) && !receipt(0x80000005, "R12") && !receipt(0x80000005, "") && !l.takeReceipt(n)); }
+    { CHECK(pinWait(0) == 15000 && pinWait(4) == 15000 && pinWait(5) == 30000 && pinWait(40) == 3840000 && pinWait(4000000000u) == 3840000); }
     { CHECK(goodSource("http://192.168.1.20:8000/cyd-latest.cydfw") && goodSource("http://a"));
       for (const char* bad : {"", "http://", "http:///x", "https://a/b", "ftp://a", "http://a b", "http://a\nHost: x", "a"}) CHECK(!goodSource(bad));
       CHECK(!goodSource("http://" + std::string(200, 'a')) && versionText(versionCode("0.6.0")) == "0.6.0" && versionText(versionCode("1.12.3")) == "1.12.3"); }

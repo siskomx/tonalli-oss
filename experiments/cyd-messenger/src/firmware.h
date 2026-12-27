@@ -10,7 +10,7 @@
 #include <string>
 #include "monocypher.h"
 
-#define CYD_VERSION "0.6.3"  // raise it for every update: boards refuse older ones
+#define CYD_VERSION "0.6.4"  // raise it for every update: boards refuse older ones
 
 namespace cyd {
 constexpr const char* kVersion = CYD_VERSION;
@@ -25,6 +25,8 @@ constexpr char kFirmwareMagic[8] = {'C', 'Y', 'D', 'F', 'W', '1', 0, 0};
 // 0 if this is not the start of a firmware file. Only a hint: the signature is checked with the whole file.
 inline uint32_t firmwareVersion(const uint8_t head[12]) { return memcmp(head, kFirmwareMagic, 8) ? 0 : head[8] | head[9] << 8 | head[10] << 16 | uint32_t(head[11]) << 24; }
 inline std::string versionText(uint32_t code) { return std::to_string(code / 1000000) + "." + std::to_string(code / 1000 % 1000) + "." + std::to_string(code % 1000); }
+// The wait before another PIN: 15 seconds, doubled for every 5 wrong tries since the last login, up to 64 minutes.
+inline uint32_t pinWait(uint32_t wrong) { return 15000u << (wrong / 5 < 8 ? wrong / 5 : 8); }
 // Where to look for updates: plain http, because the board has no room for https. The signature protects the file.
 inline bool goodSource(const std::string& s) {
     return s.size() > 7 && s.size() <= 200 && s.compare(0, 7, "http://") == 0 && s[7] != '/' && std::all_of(s.begin(), s.end(), [](char c) { return c > 32 && c < 127; });
