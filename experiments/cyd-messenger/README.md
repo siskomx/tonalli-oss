@@ -43,7 +43,8 @@ messages. The AI needs a model turned on in Tonalli and can be wrong; Books show
 search.
 
 **Page for browsers:** turn it on in Settings while on Wi-Fi and open the address shown, such as `http://cyd-1a2b.local`
-or the number beside it. The board shows a PIN to log in; after every 5 wrong tries the wait for a new one doubles, up to about an hour.
+or the number beside it. The board shows a PIN to log in; after every 5 wrong tries the wait for a new one doubles, up to about
+an hour. Turning the page off and on at the board clears the wait, in case someone else on the network caused it.
 
 ## Safety of messages
 - Every message, tick and name is encrypted and authenticated with XChaCha20-Poly1305 (Monocypher) and a key made

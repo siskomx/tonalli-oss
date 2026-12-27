@@ -52,7 +52,7 @@ $('textLabel').textContent=T('Message','Mensaje');$('sendButton').textContent=T(
 let last=0,updating=false,loaded=false,lost=false;const post=(path,body='')=>fetch(path,{method:'POST',headers:{'X-Cyd':'1','Content-Type':'text/plain'},body});const note=t=>$('note').textContent=t;
 async function poll(){if(updating)return void setTimeout(poll,2000);try{const r=await fetch('/messages?after='+last);if(r.status===401){$('login').hidden=false;$('chat').hidden=true;return;}const v=await r.json();if($('chat').hidden)note('');$('login').hidden=true;$('chat').hidden=false;$('title').textContent=v.name;$('version').textContent='Firmware '+v.version;if(!loaded){loaded=true;$('source').value=v.source;}if(!$('name').value)$('name').value=v.name;if(last>v.last){last=0;$('list').replaceChildren();}
 for(const m of v.messages){last=m.id;const a=document.createElement('article'),s=document.createElement('small'),p=document.createElement('div');if(m.mine)a.className='mine';s.textContent=m.from;p.textContent=m.text;a.append(s,p);$('list').append(a);a.scrollIntoView();}if(lost){lost=false;note('');}}catch{lost=true;note(T('The board does not answer.','La placa no responde.'));}setTimeout(poll,2000);}
-$('ask').onclick=async()=>{const r=await post('/pin');note(r.ok?T('Look at the board.','Mira la placa.'):T('Wait and try again. After many wrong tries the wait is longer; restarting the board clears it.','Espera e intenta de nuevo. Tras muchos errores la espera es mayor; reiniciar la placa la quita.'));};
+$('ask').onclick=async()=>{const r=await post('/pin');note(r.ok?T('Look at the board.','Mira la placa.'):T('Wait and try again. After many wrong tries the wait is longer; turning this page off and on at the board clears it.','Espera e intenta de nuevo. Tras muchos errores la espera es mayor; apagar y encender esta página en la placa la quita.'));};
 $('enter').onsubmit=async e=>{e.preventDefault();const r=await post('/login',$('pin').value);$('pin').value='';if(r.ok){last=0;$('list').replaceChildren();poll();}else note(T('That PIN is not right, or it expired.','El PIN no es correcto o ya venció.'));};
 $('send').onsubmit=async e=>{e.preventDefault();const r=await post('/send',$('text').value);if(r.ok)$('text').value='';else note(T('Not sent.','No se envió.'));};
 $('rename').onsubmit=async e=>{e.preventDefault();const r=await post('/name',$('name').value);note(r.ok?T('Saved.','Guardado.'):T('Not saved.','No se guardó.'));};
@@ -248,6 +248,6 @@ void installUpdate() {
     Update.abort(); showUpdate(-1);
 }
 bool enabled() { return on; }
-void setEnabled(bool value) { on = value; saved.putBool("on", value); if (!value) { token = ""; lines.clear(); } }
+void setEnabled(bool value) { on = value; saved.putBool("on", value); if (!value) { token = ""; lines.clear(); hidePin(); pinWrong = 0; pinAsked = false; } }
 std::string address() { return running ? "http://" + radio::hostName() + ".local  (" + WiFi.localIP().toString().c_str() + ")" : ""; }
 }  // namespace web
