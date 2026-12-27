@@ -1,0 +1,39 @@
+name: ESP32 firmware
+# Checks and builds the messenger firmware. This build is not signed: boards install it by cable only.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['experiments/cyd-messenger/**', '.github/workflows/esp32.yml']
+  push:
+    branches: [main]
+    paths: ['experiments/cyd-messenger/**', '.github/workflows/esp32.yml']
+permissions:
+  contents: read
+concurrency:
+  group: esp32-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: experiments/cyd-messenger
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Protocol, encryption and signature checks
+        run: pwsh ./test/run.ps1
+      - name: Build
+        run: pipx install platformio==6.2.0 && pio run
+      - name: No private paths
+        run: |
+          mkdir out && cp .pio/build/cyd40/install.bin out/first-install.bin && cp tools/INSTALL.txt out/
+          python3 ../../ci/privacy.py --artifacts out --explain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Tonalli-ESP32-CYD-E32R40T-test-${{ github.sha }}
+          path: experiments/cyd-messenger/out/*
+          if-no-files-found: error
+          retention-days: 7

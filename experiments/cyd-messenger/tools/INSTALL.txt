@@ -1,0 +1,28 @@
+Tonalli messenger for ESP32 "CYD" boards, version {version}
+
+ONLY for the 4-inch LCDWIKI E32R40T board (ESP32-32E, ST7796 screen, XPT2046 touch, 4 MB). On another board the
+screen or touch will not work.
+
+FIRST INSTALL, by USB cable. This replaces what is on the board and erases its settings.
+  In Chrome or Edge open https://espressif.github.io/esptool-js/ , choose Connect and your board's port, add
+  first-install.bin with flash address 0x0, and choose Program. Then press the board's RESET button.
+  Or with Python:
+    pip install esptool
+    esptool --port COM5 write-flash 0x0 first-install.bin
+  If Windows does not show a port, install the CH340 driver of the board's maker.
+
+UPDATE, over Wi-Fi. This keeps the settings.
+  On the board turn on Settings > Page for browsers. Open the address it shows, log in with the PIN from its screen,
+  and choose update.cydfw under "Update file". Boards accept only files signed by the Tonalli project.
+  A board with firmware you built yourself needs the first install again.
+
+Instructions and source code (GPL-3.0-or-later):
+  https://github.com/siskomx/tonalli-oss/tree/main/experiments/cyd-messenger
+
+---
+
+Mensajero de Tonalli para placas ESP32 "CYD", versión {version}
+
+SOLO para la placa LCDWIKI E32R40T de 4 pulgadas. La primera instalación (first-install.bin, dirección 0x0) se hace por
+cable y borra los ajustes de la placa. Para actualizar por Wi-Fi y conservar los ajustes, activa "Página para navegadores"
+en la placa, abre la dirección que muestra, entra con el PIN y elige update.cydfw.

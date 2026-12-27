@@ -19,6 +19,8 @@ param(
     [switch]$Ai,
     # Unsigned iPhone app downloaded from the "iOS spike" workflow, checked and listed with the others.
     [string]$Ipa,
+    # Firmware for ESP32 messenger boards; needs pio and g++ on PATH and the update key.
+    [switch]$Esp32,
     [switch]$SkipAndroid,
     [switch]$SkipWindows
 )
@@ -120,6 +122,7 @@ if (-not $SkipWindows) {
 }
 
 if ($Ipa) { Copy-Item -LiteralPath $Ipa "$output/Tonalli-iOS-arm64.ipa" }
+if ($Esp32) { & ./experiments/cyd-messenger/update.ps1 -Package $output }
 
 @"
 Tonalli preview, source $source
@@ -127,6 +130,7 @@ Features: native offline library, maps, notes, media, nearby sharing, unified Ch
 Android: ARM64, Android 14+. Install Tonalli-Android-arm64.apk. It updates an app installed from the same signer; never uninstall or clear data to install it.
 Windows: Windows 11 x64 with WebView2. Extract the whole ZIP and run Windows-x64/tonalli-desktop.exe; keep the web, licenses and country-extractor DLL beside it. No system install needed.
 $(if ($Ipa) { 'iPhone: iOS 16+. Tonalli-iOS-arm64.ipa is unsigned; sign and install it with Sideloadly or AltStore.' })
+$(if ($Esp32) { 'ESP32: Tonalli-ESP32-CYD-E32R40T.zip is firmware for the 4-inch LCDWIKI E32R40T board only; instructions are inside.' })
 These builds are tested on the developer's devices, not formally released or signed for stores.
 "@ | Set-Content "$output/README.txt" -Encoding utf8
 $records = @(Get-ChildItem $output -File | ForEach-Object {

@@ -18,9 +18,12 @@ On the Windows computer that has the signing key, on the commit to release with 
 - [ ] The packaging script finishes, including its privacy check. Published previews include AI, so keep `-Ai`:
 
 ```powershell
-./scripts/package-release-neutral.ps1 -Ai -IdentifiersFile C:\private\identifiers.json -Ipa C:\path\Tonalli-iOS-unsigned-test.ipa
+./scripts/package-release-neutral.ps1 -Ai -Esp32 -IdentifiersFile C:\private\identifiers.json -Ipa C:\path\Tonalli-iOS-unsigned-test.ipa
 ```
 
+- [ ] `-Esp32` adds the messenger firmware. It needs `pio` and `g++` on PATH and signs with your
+      `.cyd-messenger/update.key`. **Keep a copy of that key:** installed boards accept only its updates over Wi-Fi. Its
+      public half must be the one in `experiments/cyd-messenger/include/release_key.h`; the script checks it.
 - [ ] The APK has the same signer as the published app. `apksigner verify --print-certs` must show
       `3f7313563abaa944bade2009d093298e7a46c66601e9a977eb19a20bcac07a72` as the certificate SHA-256.
       With any other value **do not publish**: nobody could update.
@@ -40,6 +43,7 @@ The files are in `target/release-local-ai`.
       `/notes`, `/files` or `/settings`, and the backup is not in its list. Stop sharing: it loses access.
 - [ ] **Language:** switch to Spanish and back.
 - [ ] **Low space:** a download that does not fit says so and leaves everything else working.
+- [ ] **ESP32 board:** the update installs over Wi-Fi from the board's page, and Tonalli connects and sends both ways.
 - [ ] **iPhone** (if publishing the IPA): opens, reads an article, opens a note.
 
 ## 4. Publish

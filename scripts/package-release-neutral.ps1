@@ -14,6 +14,7 @@ param(
     [switch]$ReuseBuilt,
     [switch]$Ai,
     [string]$Ipa,
+    [switch]$Esp32,
     [switch]$SkipAndroid,
     [switch]$SkipWindows
 )
@@ -41,6 +42,7 @@ try {
     if ($ReuseBuilt) { $arguments.ReuseBuilt = $true }
     if ($Ai) { $arguments.Ai = $true }
     if ($Ipa) { $arguments.Ipa = $Ipa }
+    if ($Esp32) { $arguments.Esp32 = $true }
     if ($SkipAndroid) { $arguments.SkipAndroid = $true }
     if ($SkipWindows) { $arguments.SkipWindows = $true }
     & (Join-Path $Root 'repo/scripts/package-release.ps1') @arguments

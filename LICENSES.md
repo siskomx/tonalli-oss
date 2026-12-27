@@ -2006,3 +2006,17 @@ are retained. No new native dependency version is selected by this patch.
 STL/OBJ/3MF geometry parsing uses original Tonalli code plus existing bounded
 ZIP and quick-xml dependencies already recorded above. No printing/material
 conformance or external texture loading is claimed by this geometry preview.
+
+## ESP32 messenger firmware (`experiments/cyd-messenger`, 2026-12-26)
+
+The firmware is GPL-3.0-or-later like the rest of Tonalli. Its ZIP carries these license texts.
+
+| Component | Version | License | How it is used |
+| --- | --- | --- | --- |
+| Monocypher | 4.0.2 | BSD-2-Clause or CC0-1.0 | included, `lib/monocypher` |
+| Montserrat | subset | OFL-1.1 | converted glyphs, `src/fonts` |
+| Font Awesome 5 Free | subset | OFL-1.1 (font) | converted glyphs, `src/fonts` |
+| LVGL | 9.6.1 | MIT | downloaded by the build |
+| LovyanGFX | 1.3.2 | FreeBSD, with BSD/MIT parts | downloaded by the build |
+| NimBLE-Arduino | 2.6.1 | Apache-2.0 | downloaded by the build |
+| Arduino core for ESP32, with ESP-IDF | PlatformIO platform 9.0.0 | LGPL-2.1-or-later; Apache-2.0 | downloaded by the build; includes Espressif's precompiled Wi-Fi and Bluetooth libraries |
