@@ -20,6 +20,7 @@ fun main() {
     webLaunchPolicyTests()
     val policy = LocalOriginPolicy(43210)
     check(policy.allowsGeolocation("http://127.0.0.1:43210", "http://127.0.0.1:43210/map"))
+    check(policy.allowsGeolocation("http://127.0.0.1:43210", "http://127.0.0.1:43210/room"))
     for (url in listOf("http://127.0.0.1:43210/notes", "http://127.0.0.1:43210/article", "http://127.0.0.1:43211/map", "https://example.org/map")) {
         check(!policy.allowsGeolocation("http://127.0.0.1:43210", url))
     }

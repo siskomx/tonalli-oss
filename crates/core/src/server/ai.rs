@@ -1,4 +1,6 @@
 //! Private bounded conversation transport; inference and cancellation stay in Core AI.
+#[cfg(feature = "mesh")]
+pub(super) mod board;
 mod grounding;
 pub(super) mod history;
 pub(super) mod models;

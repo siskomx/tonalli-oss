@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,7 +89,8 @@ export async function packageAndroidUi(input, output, {
   return manifest;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Release builds run through a folder junction, where the typed path differs from the module's real one.
+if (process.argv[1] && await realpath(process.argv[1]) === await realpath(fileURLToPath(import.meta.url))) {
   const input = fileURLToPath(new URL('../dist/', import.meta.url));
   const output = fileURLToPath(new URL('../../android/app/build/generated/webAssets/', import.meta.url));
   const manifest = await packageAndroidUi(input, output);

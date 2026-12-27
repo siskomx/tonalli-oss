@@ -12,14 +12,17 @@ async fn main() {
 async fn run() -> Result<(), MeshError> {
     let mut path = std::env::var_os("TONALLI_MESH_CONFIG").map(PathBuf::from);
     let mut handoff = false;
+    let mut wifi = false;
     let mut args = std::env::args_os().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--config" {
             path = Some(PathBuf::from(args.next().ok_or(MeshError::Configuration)?));
         } else if arg == "--confirm-node-free" {
             handoff = true;
+        } else if arg == "--wifi" {
+            wifi = true;
         } else if arg == "--help" {
-            println!("tonalli-mesh-spike --config EXTERNAL_CONFIG [--confirm-node-free]\nNo transport is opened without an enabled configuration and explicit handoff.\nUSB or BLE is selected in the external configuration; no automatic fallback.");
+            println!("tonalli-mesh-spike --config EXTERNAL_CONFIG [--confirm-node-free] [--wifi]\n--wifi: read a CYD board's key over the configured transport, then use its Wi-Fi link.\nNo transport is opened without an enabled configuration and explicit handoff.\nUSB or BLE is selected in the external configuration; no automatic fallback.");
             return Ok(());
         } else {
             return Err(MeshError::Configuration);
@@ -39,13 +42,19 @@ async fn run() -> Result<(), MeshError> {
             interrupt.cancel();
         }
     });
-    let mut gateway = match gateway::open(&config, handoff, stop).await {
+    let mut gateway = match gateway::open(&config, handoff, stop.child_token()).await {
         Ok(g) => g,
         Err(e) => {
             signal.abort();
             return Err(e);
         }
     };
+    if wifi {
+        let link = gateway.lan_link().ok_or(MeshError::Capabilities)?;
+        gateway.close().await?;
+        gateway = gateway::open_lan(&link, &config, stop.child_token()).await?;
+        println!("Connected over Wi-Fi");
+    }
     println!(
         "Radio configuration complete. Firmware: {}",
         gateway.firmware

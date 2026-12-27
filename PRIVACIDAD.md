@@ -39,10 +39,14 @@ copias de seguridad nunca se comparten.
 videos que elegiste, sin código. Los mensajes de radio viajan por el aire y por radios de otras personas. Los mensajes
 enviados por un servidor de chat pueden quedar guardados por quien lo administra.
 
+**Mensajeros ESP32:** si permites que una placa conectada pregunte a la IA y busque en los libros, quien la tenga podrá
+hacerlo mientras esté conectada. La página para navegadores de la placa no está cifrada; quien vigile esa red podría leerla.
+
 ## Permisos
 
 - **Ubicación:** mostrar tu posición en un mapa y encontrar la red Wi-Fi para compartir. Tu posición se usa en el
-  dispositivo; Tonalli no la guarda ni la envía.
+  dispositivo. Tonalli solo la envía si pulsas *Enviar mi ubicación* en el chat con un mensajero ESP32: llega a esa placa
+  y a su grupo, y queda guardada en ese chat.
 - **Dispositivos cercanos, Bluetooth y Wi-Fi:** compartir con dispositivos cercanos y conectar una radio.
 - **Notificaciones:** avance de descargas, de compartir y de reproducción.
 - **Instalar aplicaciones (Android):** solo para las actualizaciones que decidas instalar.

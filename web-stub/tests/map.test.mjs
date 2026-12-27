@@ -126,6 +126,18 @@ test('installed-map discovery uses authenticated API fetch and rejects revoked s
   await assert.rejects(loadInstalledMaps('session-csrf', async () => new Response('', { status: 401 })));
 });
 
+test('installed maps of the same country are told apart by detail level', async () => {
+  const { mapTitle } = await import('../map-client.js');
+  const words = async (code) => { const all = JSON.parse(await readFile(new URL(`../src/locales/${code}.json`, import.meta.url), 'utf8')); return (key) => all[key]; };
+  const en = await words('en'), es = await words('es');
+  assert.equal(mapTitle({ id: 'country-mx-abc', max_zoom: 15 }, en), 'Mexico (Detailed)');
+  assert.equal(mapTitle({ id: 'mx', max_zoom: 8 }, en), 'Mexico (Overview)');
+  assert.equal(mapTitle({ id: 'country-mx-abc', max_zoom: 12 }, es), 'México (Estándar)');
+  assert.equal(mapTitle({ id: 'country-ca-abc', max_zoom: 10 }, en), 'Canada');
+  assert.equal(mapTitle({ id: 'mapfile-abc', max_zoom: 15 }, en, 'My trail'), 'My trail');
+  assert.equal(mapTitle({ id: 'mapfile-abc', max_zoom: 15 }, en), en('map.mapFile'));
+});
+
 test('map view uses installed fixture centers and actual archive zoom limits', async () => {
   const { mapViewFor } = await import('../map-style.js');
   assert.equal(mapViewFor([], undefined), null);

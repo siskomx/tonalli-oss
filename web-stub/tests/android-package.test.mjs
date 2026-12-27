@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -22,6 +23,23 @@ test('packages checked UI bytes and retains previous output on invalid input', a
     await symlink(path.join(root, 'outside'), path.join(input, 'linked'), 'junction');
     await assert.rejects(packageAndroidUi(input, output), /link/);
     assert.deepEqual(JSON.parse(await readFile(path.join(output, 'ui-manifest.json'))), first);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('the command also packages when run through a folder junction', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'tonalli-ui-package-test-'));
+  try {
+    const repo = path.join(root, 'repo');
+    await mkdir(path.join(repo, 'web-stub/scripts'), { recursive: true });
+    await mkdir(path.join(repo, 'web-stub/dist'));
+    await copyFile(new URL('../scripts/package-android-ui.mjs', import.meta.url), path.join(repo, 'web-stub/scripts/package-android-ui.mjs'));
+    await writeFile(path.join(repo, 'web-stub/dist/index.html'), '<main>Tonalli</main>');
+    await symlink(repo, path.join(root, 'link'), 'junction');
+    execFileSync(process.execPath, [path.join(root, 'link/web-stub/scripts/package-android-ui.mjs')]);
+    const manifest = JSON.parse(await readFile(path.join(repo, 'android/app/build/generated/webAssets/ui-manifest.json')));
+    assert.equal(manifest.files.length, 1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

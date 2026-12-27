@@ -170,6 +170,16 @@ impl Store {
         if !["radio_submitted", "delivery_unknown"].contains(&status) {
             return Err("invalid status".into());
         }
+        self.change(id, |value| value["status"] = json!(status))
+    }
+    /// Confirmed by the radio itself, and by this many more boards.
+    pub fn delivered(&mut self, id: i64, boards: u8) -> Result<(), Error> {
+        self.change(id, |value| {
+            value["status"] = json!("delivered");
+            value["boards"] = json!(boards);
+        })
+    }
+    fn change(&mut self, id: i64, edit: impl FnOnce(&mut Value)) -> Result<(), Error> {
         let tx = self.db.transaction()?;
         let body: String =
             tx.query_row("SELECT body FROM chat_messages WHERE id=?1", [id], |r| {
@@ -179,7 +189,7 @@ impl Store {
         if !value.is_object() {
             return Err("invalid stored message".into());
         }
-        value["status"] = json!(status);
+        edit(&mut value);
         tx.execute(
             "UPDATE chat_messages SET body=?1 WHERE id=?2",
             params![serde_json::to_string(&value)?, id],

@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
-import { loadInstalledMaps } from '../../../map-client.js';
+import { loadInstalledMaps, mapTitle } from '../../../map-client.js';
 import { createMapStyle, mapViewFor } from '../../../map-style.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -27,6 +27,8 @@ export function mountMap({ container, selection, language, status, locationStatu
     const view = mapViewFor(packs, selection.value);
     map.setMaxZoom(view.maxZoom);
     map.jumpTo(view);
+    // The + and - buttons refresh only on zoom events, and the new limit alone does not send one.
+    map.fire('zoom');
   }
   async function changeLanguage() {
     onPending?.();
@@ -42,8 +44,7 @@ export function mountMap({ container, selection, language, status, locationStatu
       onReady?.({ empty: true, rendered: false, installed: [] }); return;
     }
     for (const pack of packs) {
-      const country = /^(?:country-)?(mx|us|ca)(?:-|$)/.exec(pack.id)?.[1];
-      selection.add(new Option(country ? t(`map.country.${country}`) : importedNames[pack.id] || t('map.mapFile'), pack.id));
+      selection.add(new Option(mapTitle(pack, t, importedNames[pack.id]), pack.id));
     }
     const requested=new URLSearchParams(location.search).get('pack');
     if(packs.some(pack=>pack.id===requested))selection.value=requested;

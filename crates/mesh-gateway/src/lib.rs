@@ -24,6 +24,8 @@ pub fn attach_android_thread() -> Result<jni::AttachGuard<'static>, MeshError> {
 pub mod config;
 #[cfg(feature = "serial")]
 pub mod gateway;
+#[cfg(feature = "serial")]
+mod lan;
 
 #[cfg(feature = "serial")]
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

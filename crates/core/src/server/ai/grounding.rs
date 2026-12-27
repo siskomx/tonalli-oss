@@ -23,6 +23,19 @@ pub(super) struct Grounding {
     prepared: PreparedAnswer,
 }
 
+pub(super) fn sources(
+    registry: &PackRegistry,
+    pack: String,
+    question: &str,
+) -> Result<Vec<(String, String)>, PackError> {
+    Ok(prepare(registry, pack, question)?
+        .prepared
+        .sources()
+        .iter()
+        .map(|source| (source.title.clone(), source.excerpt.clone()))
+        .collect())
+}
+
 fn prepare(registry: &PackRegistry, pack: String, question: &str) -> Result<Grounding, PackError> {
     let id = PackId::new(pack.clone())?;
     // Same coherent zims -> indexes capture as article search; no lock crosses I/O.

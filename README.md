@@ -25,9 +25,26 @@ Get the Android APK, Windows ZIP or iPhone IPA from the
 
 | Ready to try | Experimental: little tested, may change |
 | --- | --- |
-| Library and offline reading, maps, encrypted notes, files, music, videos, photos, recipes, sharing with nearby devices, backup | Local AI, radio (Meshtastic), chat server, TV mode, Workshop |
+| Library and offline reading, maps, encrypted notes, files, music, videos, photos, recipes, sharing with nearby devices, backup | Local AI, radio (Meshtastic and [ESP32 messengers](#esp32-messengers-experimental)), chat server, TV mode, Workshop |
 
 The iPhone app is a preview too, and its IPA must be signed before a phone will install it.
+
+## ESP32 messengers (experimental)
+
+A 4-inch ESP32 "Cheap Yellow Display" board can be a pocket messenger that works with or without a phone.
+[Instructions and source](experiments/cyd-messenger/README.md).
+
+- **Between boards:** encrypted text without a router, internet or phone. Each message shows who received it.
+- **With Tonalli:** Chat -> People by radio finds the board and connects over Wi-Fi, Bluetooth or USB, whichever works.
+- **From the board, if you allow it:** ask the AI and search the books on your phone or computer.
+- **Alerts and location:** a red alert on every board, and how far away and in which direction someone is.
+- **Page for browsers:** read and write from any device on the same Wi-Fi, after a PIN shown on the board.
+- **Updates over Wi-Fi:** only files signed by the project are accepted, and a failed update goes back by itself.
+
+**Board:** only the LCDWIKI E32R40T (ESP32-32E, ST7796 screen). **Firmware:** releases after preview 5 include
+`Tonalli-ESP32-CYD-E32R40T.zip`, with the first install, the update and instructions. Linking needs a Tonalli version
+after preview 5. The link was tried with one board and an Android phone; messages between two boards have not been tried
+on real hardware yet. Do not rely on it in an emergency.
 
 Read the [privacy policy](PRIVACY.md) ([español](PRIVACIDAD.md)), the [changes](CHANGELOG.md) and
 [how to report a security problem](SECURITY.md).
@@ -56,6 +73,7 @@ Keep private keys out of the repository.
 - `desktop`: Windows Tauri shell (separate Cargo workspace).
 - `web-stub`: shared React GUI; the historical folder name is retained.
 - `broker`: optional Node.js chat/MQTT service and Docker distribution.
+- `experiments/cyd-messenger`: firmware for ESP32 messenger boards (PlatformIO).
 - `third_party`, `LICENSES.md`, `NOTICE`: dependency licenses and provenance.
 
 Tonalli is a **public preview**. The builds on the releases page work, but have been

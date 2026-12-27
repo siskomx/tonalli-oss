@@ -916,6 +916,7 @@ fn router(state: Arc<ServerState>) -> Router {
             "/api/connections/radio/send",
             post(mesh::send).layer(axum::extract::DefaultBodyLimit::max(2048)),
         )
+        .route("/api/connections/radio/assist", post(mesh::assist))
         .route("/api/connections/radio/stop", post(mesh::stop));
     #[cfg(feature = "test-routes")]
     let app = app.route("/api/ping", get(|| async { "ok" }));

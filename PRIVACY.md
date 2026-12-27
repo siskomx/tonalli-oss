@@ -39,10 +39,14 @@ backup files are never shared.
 videos you selected, without a code. Radio messages travel over the air and through other people's radios.
 Messages sent through a chat server can be stored by whoever runs that server.
 
+**ESP32 messengers:** if you allow a connected board to ask the AI and search the books, whoever holds it can do so while it
+is connected. The board's page for browsers is not encrypted, so someone watching that network could read it.
+
 ## Permissions
 
 - **Location:** showing your position on a map, and finding the Wi-Fi network for sharing. Your
-  position is used on the device and is not saved or sent by Tonalli.
+  position is used on the device. Tonalli sends it only when you press *Send my location* in a chat with an ESP32
+  messenger: it goes to that board and its group, and is saved in that chat.
 - **Nearby devices, Bluetooth, Wi-Fi:** sharing with nearby devices and connecting a radio.
 - **Notifications:** progress of downloads, sharing and playback.
 - **Install apps (Android):** only for updates you choose to install.

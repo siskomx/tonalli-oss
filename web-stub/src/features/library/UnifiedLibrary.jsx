@@ -6,7 +6,7 @@ import Input from '../../ui/Input.jsx';
 import Select from '../../ui/Select.jsx';
 import {loadSuggestions} from './client.js';
 import {mediaCategory,mediaHref,searchMedia} from './media-catalog.js';
-import {loadInstalledMaps} from '../../../map-client.js';
+import {loadInstalledMaps,mapTitle} from '../../../map-client.js';
 
 export default function UnifiedLibrary({packs=[]}){
   const {csrf,t,beginNavigation,setLastArticle}=useApp();
@@ -22,7 +22,7 @@ export default function UnifiedLibrary({packs=[]}){
     const installed=await loadInstalledMaps(csrf);
     const response=await fetch('/api/map-management',{credentials:'same-origin',cache:'no-store',headers:{'X-Tonalli-Csrf':csrf}});
     if(!response.ok)throw Error('maps_unavailable');const managed=await response.json();
-    return installed.map(map=>{const country=/^country-(mx|us|ca)-/.exec(map.id)?.[1];return {...map,title:country?t(`map.country.${country}`):managed.imports.find(file=>file.id===map.id)?.title||t('map.mapFile')};});
+    return installed.map(map=>({...map,title:mapTitle(map,t,managed.imports.find(file=>file.id===map.id)?.title)}));
   }});
   const mapRows=['all','maps'].includes(category)?(maps.data||[]).filter(map=>!term||map.title.toLowerCase().includes(term.toLowerCase())):[];
   const matched=searchMedia(files.data||[],term,category);

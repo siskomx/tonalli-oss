@@ -6,7 +6,7 @@ class LocalOriginPolicy(port: Int) {
     fun allowsGeolocation(origin: String, currentUrl: String?): Boolean {
         val requested = localUri(origin) ?: return false
         val current = currentUrl?.let(::localUri) ?: return false
-        return requested.rawPath in setOf("", "/") && requested.rawQuery == null && requested.rawFragment == null && current.rawPath == "/map"
+        return requested.rawPath in setOf("", "/") && requested.rawQuery == null && requested.rawFragment == null && current.rawPath in setOf("/map", "/room")
     }
     init { require(port in 1..65535) }
     private val authority = "127.0.0.1:$port"
