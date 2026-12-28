@@ -130,6 +130,8 @@ impl Manager {
                     "installedVersion":current.map(|(installed, _)| installed.version.as_str()),
                     "installedReadable":current.map(|(_, readable)| *readable),
                     "memory":memory(entry), "terms":entry.terms(), "fit":fit(entry, available),
+                    "author":entry.author, "license":entry.license, "source":entry.source,
+                    "description":entry.description,
                 })
             })
             .collect::<Vec<_>>();

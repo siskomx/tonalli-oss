@@ -320,3 +320,35 @@ fn concurrent_acceptance_cannot_replace_a_higher_published_revision() {
         );
     }
 }
+
+#[test]
+fn credits_are_optional_bounded_and_link_only_to_plain_https() {
+    let entry = |field: &str, value: Value| {
+        let mut raw = payload(1);
+        raw["entries"][0][field] = value;
+        verify(&raw, 0)
+    };
+    assert_eq!(verify(&payload(1), 0).unwrap().entries()[0].author, None);
+    let credited = entry("author", "Wikipedia".into()).unwrap();
+    assert_eq!(credited.entries()[0].author.as_deref(), Some("Wikipedia"));
+    assert!(entry("source", "https://es.wikipedia.org/".into()).is_ok());
+    for bad in [
+        "http://es.wikipedia.org/",
+        "javascript:alert(1)",
+        "https://user@example.org/",
+        "https://example.org/?q=1",
+    ] {
+        assert!(entry("source", bad.into()).is_err(), "{bad}");
+    }
+    assert!(entry("author", "".into()).is_err());
+    assert!(entry("description", "x".repeat(513).into()).is_err());
+    assert!(entry("description", "two\nlines".into()).is_err());
+}
+
+#[test]
+fn bundled_catalog_credits_every_entry() {
+    for entry in Catalog::bundled().unwrap().entries() {
+        assert!(entry.author.is_some(), "{}", entry.id);
+        assert!(entry.source.is_some(), "{}", entry.id);
+    }
+}

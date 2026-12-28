@@ -12,6 +12,8 @@ use serde::{Deserialize, Serialize};
 use crate::{pack::PackError, server::PackId};
 
 const MAX_PAYLOAD: usize = 1024 * 1024;
+/// Room for the chosen content plus the English and Spanish Kiwix library.
+const MAX_ENTRIES: usize = 2048;
 const MAGIC: &[u8; 5] = b"TCAT\x01";
 const HEADER: usize = MAGIC.len() + 4;
 const SIGNATURE_BYTES: usize = 64;
@@ -38,6 +40,16 @@ pub struct CatalogEntry {
     pub bytes: u64,
     pub sha256: String,
     pub url: String,
+    /// Credit shown before and after the download. Absent in catalogs before revision 5.
+    #[serde(default)]
+    pub author: Option<String>,
+    #[serde(default)]
+    pub license: Option<String>,
+    /// The original site, for people to visit; never used to download.
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
 }
 
 impl CatalogEntry {
@@ -98,7 +110,7 @@ impl Catalog {
         if document.schema_version != 1
             || document.revision == 0
             || document.revision < highest_revision
-            || document.entries.len() > 256
+            || document.entries.len() > MAX_ENTRIES
         {
             return Err(invalid());
         }
@@ -255,18 +267,33 @@ fn validate_entry(entry: &CatalogEntry) -> Result<(), PackError> {
     {
         return Err(invalid());
     }
-    let url = url::Url::parse(&entry.url).map_err(|_| invalid())?;
-    if url.scheme() != "https"
-        || !url.has_host()
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.query().is_some()
-        || url.fragment().is_some()
-        || url.as_str() != entry.url
-    {
+    for (value, maximum) in [
+        (&entry.author, 128),
+        (&entry.license, 128),
+        (&entry.source, 512),
+        (&entry.description, 512),
+    ] {
+        if value.as_deref().is_some_and(|value| !text(value, maximum)) {
+            return Err(invalid());
+        }
+    }
+    if !plain_https(&entry.url) || entry.source.as_deref().is_some_and(|url| !plain_https(url)) {
         return Err(invalid());
     }
     Ok(())
+}
+
+/// An exact HTTPS address without credentials, query or fragment.
+fn plain_https(value: &str) -> bool {
+    url::Url::parse(value).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.has_host()
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.as_str() == value
+    })
 }
 
 fn ordinary_or_missing(path: &Path) -> Result<(), PackError> {

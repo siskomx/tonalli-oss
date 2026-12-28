@@ -49,9 +49,10 @@ export async function loadCatalog(csrf, signal, fetcher = fetch) {
   const data = await request('/api/content/catalog', csrf, signal, fetcher);
   if (!fields(data, ['revision', 'entries', 'installed', 'downloadAvailable']) || !Number.isSafeInteger(data.revision) || data.revision < 1
     || typeof data.downloadAvailable !== 'boolean' || !Array.isArray(data.entries) || !Array.isArray(data.installed)
-    || data.entries.length > 256 || data.installed.length > 256
+    || data.entries.length > 2048 || data.installed.length > 256
     || !unique(data.entries) || !unique(data.installed)
-    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable', 'memory', 'terms', 'fit'])
+    || data.entries.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'installedVersion', 'installedReadable', 'memory', 'terms', 'fit', 'author', 'license', 'source', 'description'])
+      || !['author', 'license', 'description'].every(key => nullable(item[key], text)) || !nullable(item.source, value => text(value) && value.startsWith('https://'))
       || !baseEntry(item) || !nullable(item.memory, memoryValid) || !nullable(item.fit, fitValid) || ![null, 'medgemma'].includes(item.terms) || !nullable(item.installedVersion, value => text(value, 128))
       || (item.installedVersion === null ? item.installedReadable !== null : typeof item.installedReadable !== 'boolean'))
     || data.installed.some(item => !fields(item, ['id', 'title', 'kind', 'language', 'version', 'bytes', 'readable']) || !baseEntry(item) || typeof item.readable !== 'boolean')) invalid();

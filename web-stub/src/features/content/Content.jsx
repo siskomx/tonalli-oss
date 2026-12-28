@@ -10,6 +10,7 @@ import ContentSelector from './ContentSelector.jsx';
 import ActiveDownloads from './ActiveDownloads.jsx';
 import ModelRequirements, { tooSmall } from './ModelRequirements.jsx';
 import { entryFit } from './fit.js';
+import Credits from './Credits.jsx';
 import StorageProjectionBar from './StorageProjectionBar.jsx';
 import NearbyCopies from './NearbyCopies.jsx';
 import RemoteCopy from '../library/RemoteCopy.jsx';
@@ -83,6 +84,7 @@ export default function Content() {
     {catalog.data.entries.length === 0 && <p>{t('content.catalogEmpty')}</p>}
     {entry && <div className="space-y-3">
       <h2 className="font-semibold">{entry.title}</h2>
+      <Credits entry={entry} t={t} />
       {entry.kind === 'zim' && entryFit(entry) && <p className="text-sm">{t('fit.book', { bytes: formatBytes(entry.fit.neededBytes, language) })}
         {entry.bytes > 5e9 && ` ${t('fit.slowSearch')}`}</p>}
       <ModelRequirements entry={entry} accepted={accepted} onAccept={setAccepted} t={t} language={language} />
@@ -107,6 +109,7 @@ export default function Content() {
   const installedPanel = <div className="space-y-3"><h2 className="font-semibold">{t('content.installed')}</h2>
       {catalog.data.installed.length === 0 ? <p>{t('content.installedEmpty')}</p> : <ul className="space-y-3">{catalog.data.installed.map(item => <li key={item.id} className="rounded border border-border-default bg-white p-4">
         <h3 className="font-semibold">{item.title}</h3><p className="my-2 text-sm">{item.version} · {formatBytes(item.bytes, language)} · {t(item.readable ? 'content.ready' : 'content.unavailable')}</p>
+        <Credits entry={catalog.data.entries.find(entry => entry.id === item.id)} t={t} />
         {item.kind === 'zim' && item.readable && <Link className="chat-control mr-3 inline-flex" to={`/library?${new URLSearchParams({ pack: item.id })}`}
           onClick={event => beginNavigation(`/library?${new URLSearchParams({ pack: item.id })}`, event)}>{t('content.openLibrary')}</Link>}
         {item.kind === 'model' && item.readable && (canManageAi

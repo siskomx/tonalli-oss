@@ -3,7 +3,8 @@ import test from 'node:test';
 import { loadCatalog, loadJobs, preflight, startDownload, controlJob, removeInstalled } from '../src/features/content/client.js';
 
 const entry = { id: 'medicine', title: 'Medicine', kind: 'zim', language: 'en', version: '2026-10', bytes: 1000,
-  installedVersion: null, installedReadable: null, memory: null, terms: null, fit: { level: 'good', reason: null, neededBytes: 9 } };
+  installedVersion: null, installedReadable: null, memory: null, terms: null, fit: { level: 'good', reason: null, neededBytes: 9 },
+  author: 'Wikipedia', license: 'CC BY-SA', source: 'https://en.wikipedia.org/', description: null };
 const catalog = { revision: 7, entries: [entry], installed: [], downloadAvailable: false };
 const job = { id: 'job-1', entryId: 'medicine', state: 'verifying', downloadedBytes: 1000, totalBytes: 1000, verifiedBytes: 400, errorCode: null };
 
@@ -33,11 +34,13 @@ test('private catalog metadata is authenticated, abortable, and carries no path 
     { ...catalog, entries: [{ ...entry, installedVersion: '2026-10', installedReadable: null }] },
     { ...catalog, entries: [{ ...entry, installedReadable: true }] },
     { ...catalog, entries: [{ ...entry, terms: 'unknown' }] },
+    { ...catalog, entries: [{ ...entry, source: 'javascript:alert(1)' }] },
+    { ...catalog, entries: [{ ...entry, author: 5 }] },
     { ...catalog, entries: [{ ...entry, memory: { deviceBytes: 1 } }] },
     { ...catalog, entries: [{ ...entry, fit: { level: 'good', reason: 'memory', neededBytes: 9 } }] },
     { ...catalog, installed: [{ ...entry, path: '/private/notes.db', readable: true }] },
     { ...catalog, downloadAvailable: 'true' },
-    { ...catalog, entries: Array.from({ length: 257 }, (_, index) => ({ ...entry, id: `pack-${index}` })) },
+    { ...catalog, entries: Array.from({ length: 2049 }, (_, index) => ({ ...entry, id: `pack-${index}` })) },
     { ...catalog, installed: Array.from({ length: 257 }, (_, index) => ({ id: `pack-${index}`, title: 'Medicine', kind: 'zim', language: 'en', version: '2026-10', bytes: 1000, readable: true })) },
   ]) await assert.rejects(loadCatalog('csrf', undefined, async () => Response.json(bad)), /invalid_response/);
 });

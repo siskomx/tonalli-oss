@@ -6,6 +6,14 @@ Notable changes for people who use Tonalli. Newest first.
 
 Nothing yet.
 
+## 0.1.0-preview.7 (not published yet)
+
+### Added
+- **Kiwix library.** Get content now has a search over 722 more free books, 57 of them in Spanish: Wikipedia by topic,
+  dictionaries, Project Gutenberg, repair guides, textbooks and programming manuals. Tonalli has not reviewed them.
+- **Credits.** Every book and AI model shows its author, the original site and its license when it is known, before
+  you download it and in your downloads.
+
 ## 0.1.0-preview.6 (2026-12-27)
 
 ### Added
