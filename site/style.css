@@ -55,7 +55,7 @@ main > .get { width: 100%; padding-inline: max(1.25rem, (100% - 76rem) / 2); bac
 .warn { padding: 1rem 1.25rem; border-left: 6px solid var(--brick); background: #fff; font-weight: 700; }
 .links { display: flex; flex-wrap: wrap; gap: .25rem 2rem; list-style: none; padding: 0; margin: 1.5rem 0 0; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-#experimental { padding-bottom: 0; }
+#experimental, #board { padding-bottom: 0; }
 
 footer { background: var(--olive); color: #fff; padding: 4.5rem max(1.25rem, (100% - 76rem) / 2) 3rem; }
 footer .note { color: var(--glow); margin-top: 3rem; }
