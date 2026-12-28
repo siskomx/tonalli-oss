@@ -6,7 +6,7 @@ Notable changes for people who use Tonalli. Newest first.
 
 Nothing yet.
 
-## 0.1.0-preview.7 (not published yet)
+## 0.1.0-preview.7 (2026-12-28)
 
 ### Added
 - **Kiwix library.** Get content now has a search over 605 more free books, 46 of them in Spanish: Wikipedia by topic,
