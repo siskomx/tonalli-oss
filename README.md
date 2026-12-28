@@ -34,9 +34,9 @@ The iPhone app is a preview too, and its IPA must be signed before a phone will 
 ## Where the content comes from
 
 Tonalli downloads content from other free projects and credits them in the app. [Kiwix](https://www.kiwix.org/) prepares and hosts
-the books, from Wikipedia, Project Gutenberg, iFixit, LibreTexts, Stack Exchange, DevDocs and many others. Map data is
+the books, from Wikipedia, Vikidia, Stack Exchange, DevDocs and dozens of community wikis. Map data is
 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, packaged by Protomaps. AI models are by Qwen, Google
-and the Index team. The app lists 740 items, each signed with its exact size and checksum: [how the list is made](docs/catalog/README.md).
+and the Index team. The app lists 623 items, each signed with its exact size and checksum: [how the list is made](docs/catalog/README.md).
 
 ## ESP32 messengers (experimental)
 

@@ -27,7 +27,7 @@ export default function Content() {
   const [selected, setSelected] = useState(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(null), [removeId, setRemoveId] = useState(null), [tab, setTab] = useState('catalog');
   const [accepted, setAccepted] = useState(false);
-  const command = useRef(null), alive = useRef(true), lastStates = useRef(new Map());
+  const command = useRef(null), alive = useRef(true), details = useRef(null), lastStates = useRef(new Map());
   const entry = catalog.data?.entries.find(item => item.id === selected);
   const budget = useQuery({ queryKey: ['content-preflight', csrf, selected, catalog.data?.revision],
     queryFn: ({ signal }) => preflight(selected, catalog.data.revision, csrf, signal), enabled: Boolean(entry && catalog.data.downloadAvailable), retry: false, staleTime: 0 });
@@ -38,6 +38,8 @@ export default function Content() {
     alive.current = true;
     return () => { alive.current = false; command.current?.abort(); };
   }, [csrf]);
+  // The chosen item's details come after a long list; bring them into view.
+  useEffect(() => { if (selected) details.current?.scrollIntoView({ block: 'center' }); }, [selected]);
   useEffect(() => {
     if (catalog.error) markError(catalog.error);
     else if (!catalog.data) markPending();
@@ -82,7 +84,7 @@ export default function Content() {
   const browse = <>
     <ContentSelector entries={catalog.data.entries} selectedId={selected} onSelect={id => { setSelected(id); setAccepted(false); setError(null); }} disabled={busy} t={t} language={language} />
     {catalog.data.entries.length === 0 && <p>{t('content.catalogEmpty')}</p>}
-    {entry && <div className="space-y-3">
+    {entry && <div className="space-y-3" ref={details}>
       <h2 className="font-semibold">{entry.title}</h2>
       <Credits entry={entry} t={t} />
       {entry.kind === 'zim' && entryFit(entry) && <p className="text-sm">{t('fit.book', { bytes: formatBytes(entry.fit.neededBytes, language) })}

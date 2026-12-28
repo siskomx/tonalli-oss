@@ -1,16 +1,19 @@
-# Catalog revision 5
+# Catalog revision 6
 
 Signed on 2026-12-27. It keeps the 18 chosen entries of revision 4, described below, and adds:
 
-- **722 books of the public Kiwix library**, 665 in English and 57 in Spanish. Their ids start with `kiwix-`, and the
+- **605 books of the public Kiwix library**, 559 in English and 46 in Spanish. Their ids start with `kiwix-`, and the
   app shows them under a search, apart from the chosen ones. They were not opened or reviewed one by one.
-- **Credits** on every entry: `author`, `source` (the original site), `license` when that site states one for
+- **Credits** on every entry: `author`, `source` (the original site, or the Kiwix library when it is not known), `license` when that site states one for
   everything, and `description`. The app says to check the original site when the license is not known.
 
 `python3 scripts/build-library.py docs/catalog/catalog-next.json` makes the list again from Kiwix's own listing, with its
-published checksums, and raises the revision. Do this for each release, because Kiwix removes old editions. TED,
-Khan Academy and other videos, interactive exercises, maps and copied websites are left out: Tonalli's reader has not
-been tested with them.
+published checksums, and raises the revision. Do this for each release, because Kiwix removes old editions.
+
+Only books made of plain pages are listed: wikis, Stack Exchange and DevDocs. One of each kind was downloaded and read in
+Tonalli. The reader blocks scripts inside books, so those that are really small web apps do not work. In our tests a
+PDF collection stayed empty and a Project Gutenberg book showed only a summary. The script leaves those kinds out, with
+freeCodeCamp, LibreTexts, iFixit, videos, maps and copied websites, which were not tried.
 
 # Revision 4
 

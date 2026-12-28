@@ -348,7 +348,12 @@ fn credits_are_optional_bounded_and_link_only_to_plain_https() {
 #[test]
 fn bundled_catalog_credits_every_entry() {
     for entry in Catalog::bundled().unwrap().entries() {
-        assert!(entry.author.is_some(), "{}", entry.id);
         assert!(entry.source.is_some(), "{}", entry.id);
+        // Kiwix does not name an author for some community sites; the site itself is the credit.
+        assert!(
+            entry.author.is_some() || entry.id.starts_with("kiwix-"),
+            "{}",
+            entry.id
+        );
     }
 }

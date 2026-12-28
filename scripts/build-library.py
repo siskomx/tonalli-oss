@@ -18,8 +18,12 @@ from concurrent.futures import ThreadPoolExecutor
 LIBRARY = 'https://download.kiwix.org/library/library_zim.xml'
 SOURCE = 'https://download.kiwix.org/zim/'
 MIRROR = 'https://ftp.nluug.nl/pub/kiwix/zim/'
-# Not offered: these need a player, scripts or a map viewer that Tonalli's reader has not been tested with.
-UNTESTED = {'ted', 'videos', 'mooc', 'maps', 'zimit', 'phet'}
+# Tonalli blocks scripts inside books, so only kinds made of plain pages are offered; one of each was read in the app.
+# Books that are really small web apps open empty or show just a summary: Project Gutenberg, freeCodeCamp, LibreTexts,
+# "zimgit" PDF collections, TED and other videos, PhET, maps and most copied websites.
+WIKIS = {'wikipedia', 'wikibooks', 'wikivoyage', 'wikiversity', 'wikisource', 'wikiquote', 'wiktionary', 'vikidia'}
+READABLE = WIKIS | {'stack_exchange', 'devdocs'}
+WIKI_FLAVOURS = {'maxi', 'nopic', 'mini'}  # Only Kiwix's wiki tool makes these, so they mark other wikis.
 SHARE_ALIKE = 'CC BY-SA'
 # Folder on the Kiwix server: author, licence, original site. Only what the original site itself states.
 KNOWN = {
@@ -32,11 +36,7 @@ KNOWN = {
     'wiktionary': ('Wiktionary', SHARE_ALIKE, 'https://{0}.wiktionary.org/'),
     'vikidia': ('Vikidia', SHARE_ALIKE, 'https://{0}.vikidia.org/'),
     'stack_exchange': ('Stack Exchange', SHARE_ALIKE, 'https://stackexchange.com/'),
-    'gutenberg': ('Project Gutenberg', None, 'https://www.gutenberg.org/'),
-    'ifixit': ('iFixit', 'CC BY-NC-SA', 'https://www.ifixit.com/'),
-    'libretexts': ('LibreTexts', None, 'https://libretexts.org/'),
     'devdocs': ('DevDocs', None, 'https://devdocs.io/'),
-    'freecodecamp': ('freeCodeCamp', None, 'https://www.freecodecamp.org/'),
 }
 MODELS = {
     'qwen3-': ('Qwen (Alibaba)', 'Apache-2.0'),
@@ -61,10 +61,14 @@ def clean(value, limit):
     return value if len(value.encode()) <= limit else value.encode()[:limit - 3].decode('utf-8', 'ignore').rstrip() + '…'
 
 
-def credit(folder, language, creator=''):
+def credit(folder, language, creator='', name=''):
+    """The author only when the publisher names one; the original site when it is known or is part of the name."""
     author, licence, site = KNOWN.get(folder, (None, None, None))
-    creator = creator if creator not in ('', '-', 'Unknown', 'Various') else ''
-    result = {'author': clean(author or creator, 128) or 'Kiwix', 'source': (site or 'https://library.kiwix.org/').format(language)}
+    domain = re.match(r'(?:kiwix\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)_', name)
+    result = {'source': f'https://{domain[1]}/' if domain else (site or 'https://library.kiwix.org/').format(language)}
+    author = author or clean(creator if creator not in ('-', 'Unknown', 'Various') else '', 128)
+    if author:
+        result['author'] = author
     if licence:
         result['license'] = licence
     return result
@@ -85,7 +89,7 @@ def book(row):
     description = clean(row.get('description'), 300)
     if description and description not in ('-', entry['title']):
         entry['description'] = description
-    entry.update(credit(folder, language, row.get('creator', '')))
+    entry.update(credit(folder, language, row.get('creator', ''), row['name']))
     return entry
 
 
@@ -118,9 +122,9 @@ def main():
     rows = [node.attrib for node in ET.fromstring(fetch(LIBRARY))]
     books = {}
     for row in rows:
-        if row.get('language', '').split(',')[0] not in ('eng', 'spa') or row['url'].split('/zim/')[1].split('/')[0] in UNTESTED:
-            continue
-        if row['name'].startswith('khanacademy'):  # Lessons are videos.
+        folder = row['url'].split('/zim/')[1].split('/')[0]
+        if row.get('language', '') not in ('eng', 'spa') or not (
+                folder in READABLE or folder == 'other' and row.get('flavour') in WIKI_FLAVOURS):
             continue
         entry = book(row)
         if entry and entry['url'].rsplit('/', 1)[1].rsplit('_', 1)[0] not in taken:

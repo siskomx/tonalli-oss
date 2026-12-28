@@ -37,6 +37,7 @@ export default function ContentSelector({ entries, selectedId, onSelect, disable
           </span>
           <span className="mb-1 text-lg font-semibold text-text-primary">{option.title}</span>
           {option.author && <span className="text-sm text-text-secondary">{t('content.credit.author', { author: option.author })}</span>}
+          {option.description && <span className="my-1 line-clamp-2 text-sm text-text-primary">{option.description}</span>}
           <span className="mb-3 grow text-sm text-text-secondary">{t(`content.kind.${option.kind}`)} · {option.language.toUpperCase()} · {option.version}</span>
           {installed && <span className="mb-2 text-sm text-text-secondary">{t('content.installedVersion', { version: option.installedVersion })}</span>}
           <span className="flex items-center gap-3"><span aria-hidden="true" className={classNames('flex h-5 w-5 items-center justify-center rounded-full border-2',
