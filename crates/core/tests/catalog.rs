@@ -175,7 +175,7 @@ fn catalog_size_count_and_revision_are_bounded() {
     let mut many = payload(1);
     let entry = many["entries"][0].clone();
     many["entries"] = Value::Array(
-        (0..257)
+        (0..2049)
             .map(|i| {
                 let mut next = entry.clone();
                 next["id"] = format!("book-{i}").into();
