@@ -12,6 +12,7 @@ param(
     [string]$IdentifiersFile,
     [string]$MsysRoot,
     [switch]$ReuseBuilt,
+    [string]$NativeParts,
     [switch]$Ai,
     [string]$Ipa,
     [switch]$Esp32,
@@ -24,6 +25,7 @@ $repository = Split-Path $PSScriptRoot -Parent
 $links = [ordered]@{ repo = $repository; home = $env:USERPROFILE; local = $env:LOCALAPPDATA }
 # Resolve now: the working folder changes below.
 if ($Ipa) { $Ipa = (Resolve-Path -LiteralPath $Ipa).Path }
+if ($NativeParts) { $NativeParts = (Resolve-Path -LiteralPath $NativeParts).Path }
 $savedProfile = $env:USERPROFILE
 $savedLocal = $env:LOCALAPPDATA
 New-Item -ItemType Directory -Force $Root | Out-Null
@@ -40,6 +42,7 @@ try {
     if ($MsysRoot) { $arguments.MsysRoot = $MsysRoot }
     if ($IdentifiersFile) { $arguments.IdentifiersFile = $IdentifiersFile }
     if ($ReuseBuilt) { $arguments.ReuseBuilt = $true }
+    if ($NativeParts) { $arguments.NativeParts = $NativeParts }
     if ($Ai) { $arguments.Ai = $true }
     if ($Ipa) { $arguments.Ipa = $Ipa }
     if ($Esp32) { $arguments.Esp32 = $true }

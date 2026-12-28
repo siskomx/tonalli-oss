@@ -1,13 +1,18 @@
 name: Native test builds
 on:
   workflow_dispatch:
+    inputs:
+      ai:
+        description: 'Release parts with AI: the Windows ZIP and the Android native code (no APK)'
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
   contents: read
 # A newer push makes an unfinished older build pointless.
 concurrency:
-  group: native-${{ github.ref }}
+  group: native-${{ github.ref }}-${{ inputs.ai && 'ai' || 'test' }}
   cancel-in-progress: true
 jobs:
   native:
@@ -16,7 +21,7 @@ jobs:
       matrix:
         platform: [Android, Windows]
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: ${{ inputs.ai && 240 || 90 }}
     defaults:
       run:
         shell: powershell
@@ -43,10 +48,10 @@ jobs:
           python ci/test_privacy.py
           if ($LASTEXITCODE -ne 0) { throw 'Privacy checks failed' }
       - name: Build and verify
-        run: ./ci/build.ps1 -Platform ${{ matrix.platform }}
+        run: ./ci/build.ps1 -Platform ${{ matrix.platform }} ${{ inputs.ai && '-Ai' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Tonalli-${{ matrix.platform }}-test-${{ github.sha }}
+          name: Tonalli-${{ matrix.platform }}-${{ inputs.ai && 'ai-parts' || 'test' }}-${{ github.sha }}
           path: artifacts/*
           if-no-files-found: error
           retention-days: 7

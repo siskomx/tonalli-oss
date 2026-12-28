@@ -21,6 +21,9 @@ On the Windows computer that has the signing key, on the commit to release with 
 ./scripts/package-release-neutral.ps1 -Ai -Esp32 -IdentifiersFile C:\private\identifiers.json -Ipa C:\path\Tonalli-iOS-unsigned-test.ipa
 ```
 
+- [ ] Less than 5 GB of free memory? Let GitHub compile: run "Native test builds" with its AI option on the same
+      commit, put the contents of both artifacts in one folder and add `-NativeParts` with that folder. The APK is still
+      signed here; the signing key never goes to GitHub.
 - [ ] `-Esp32` adds the messenger firmware. It needs `pio` and `g++` on PATH and signs with your
       `.cyd-messenger/update.key`. **Keep a copy of that key:** installed boards accept only its updates over Wi-Fi. Its
       public half must be the one in `experiments/cyd-messenger/include/release_key.h`; the script checks it.

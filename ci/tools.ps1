@@ -13,5 +13,5 @@ if (-not (Test-Path 'C:/msys64/usr/bin/make.exe') -or -not (Test-Path 'C:/msys64
     if ($LASTEXITCODE -ne 0) { throw 'MSYS build tools failed' }
 }
 $sdkManager = Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat'
-& $sdkManager 'platforms;android-34' 'build-tools;35.0.0' 'ndk;29.0.14206865'
+& $sdkManager 'platforms;android-34' 'build-tools;35.0.0' 'ndk;29.0.14206865' 'cmake;3.31.6'
 if ($LASTEXITCODE -ne 0) { throw 'Android SDK installation failed' }

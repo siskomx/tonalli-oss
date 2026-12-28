@@ -1,4 +1,6 @@
-param([Parameter(Mandatory)][ValidateSet('Android', 'Windows')][string]$Platform)
+# -Ai makes the heavy parts of a release: the finished Windows ZIP, and the Android native code without an APK.
+# scripts/package-release.ps1 -NativeParts signs the APK on the computer that has the key; the key never comes here.
+param([Parameter(Mandatory)][ValidateSet('Android', 'Windows')][string]$Platform, [switch]$Ai)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This driver is for an isolated hosted CI checkout.' }
 $env:TONALLI_CI_TOOLS = '1'
@@ -37,8 +39,17 @@ if ($Platform -eq 'Android') {
     & cargo install cargo-ndk --version 4.1.2 --locked
     Require-Success 'cargo-ndk'
     Require-Memory
-    & ./android/build-core.ps1 -Mesh -Jobs 1
+    if ($Ai) {
+        # Clang embeds source paths in bundled C and C++; map them like Rust's.
+        $env:CFLAGS_aarch64_linux_android = "-ffile-prefix-map=$repository=/tonalli -ffile-prefix-map=$env:USERPROFILE=/toolchain"
+        $env:CXXFLAGS_aarch64_linux_android = $env:CFLAGS_aarch64_linux_android
+        & ./android/build-core.ps1 -Ai -Mesh
+    } else { & ./android/build-core.ps1 -Mesh -Jobs 1 }
     Require-Success 'Android native core'
+}
+if ($Platform -eq 'Android' -and $Ai) {
+    Copy-Item android/app/build/generated/ai-mesh "$output/android-native" -Recurse
+} elseif ($Platform -eq 'Android') {
     Require-Memory
     & ./android/gradle-local.ps1 --no-daemon --max-workers=1 assembleRelease -PenableMesh=true -PskipCoreBuild -PskipWebBuild
     Require-Success 'APK assembly'
@@ -53,12 +64,12 @@ if ($Platform -eq 'Android') {
     $env:CFLAGS = $trim
     $env:CXXFLAGS = $trim
     try {
-        & ./scripts/with-toolchain.ps1 Native cargo build --manifest-path desktop/Cargo.toml --release --locked --features mesh -j 1
+        & ./scripts/with-toolchain.ps1 Native cargo build --manifest-path desktop/Cargo.toml --release --locked --features $(if ($Ai) { 'ai,mesh' } else { 'mesh' }) -j $(if ($Ai) { 4 } else { 1 })
         Require-Success 'Windows native shell'
     } finally {
         Remove-Item Env:CFLAGS, Env:CXXFLAGS -ErrorAction SilentlyContinue
     }
-    & ./native/maps-extract/build.ps1 -Platform Windows -Output "$output/Windows-x64/tonalli_maps.dll"
+    & ./native/maps-extract/build.ps1 -Platform Windows -Strip:$Ai -Output "$output/Windows-x64/tonalli_maps.dll"
     Require-Success 'Windows country extractor'
     $bundle = Join-Path $output 'Windows-x64'
     & python -c 'import ctypes,sys; library=ctypes.CDLL(sys.argv[1]); assert library.TonalliExtractMap' "$bundle/tonalli_maps.dll"
@@ -72,12 +83,16 @@ if ($Platform -eq 'Android') {
     Copy-Item third_party/mesh-gateway-licenses "$bundle/licenses/mesh-gateway" -Recurse
     Copy-Item crates/meshtastic-fork/TONALLI-CHANGES.md "$bundle/licenses/mesh-gateway/meshtastic-0.1.9/TONALLI-CHANGES.md"
     Copy-Item LICENSE,NOTICE,LICENSES.md "$bundle/licenses"
-    Compress-Archive -Path $bundle -DestinationPath "$output/Tonalli-Windows-x64-test.zip"
+    if ($Ai) {
+        & ./scripts/new-portable-zip.ps1 -Folder $bundle -Zip "$output/Tonalli-Windows-x64.zip"
+        Require-Success 'Windows ZIP packaging'
+    } else { Compress-Archive -Path $bundle -DestinationPath "$output/Tonalli-Windows-x64-test.zip" }
     # Upload only the ZIP, not a second unpacked bundle.
     $resolved = [IO.Path]::GetFullPath($bundle)
     if ($resolved -ne [IO.Path]::GetFullPath((Join-Path $repository 'artifacts/Windows-x64'))) { throw 'Unexpected staging path' }
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
+if (-not $Ai) {
 @"
 Tonalli CI test build, source $env:GITHUB_SHA
 Features: native non-AI app and Mesh. AI code/data and index worker are unchanged.
@@ -88,7 +103,8 @@ do not uninstall an existing app or erase its data to install this build.
 Windows: extract the whole ZIP and run Windows-x64/tonalli-desktop.exe. Keep the
 web, licenses and country-extractor DLL beside the EXE. No system install needed.
 "@ | Set-Content "$output/README.txt" -Encoding utf8
-$records = @(Get-ChildItem $output -File | ForEach-Object {
+}
+$records = @(Get-ChildItem $output -File -Recurse | ForEach-Object {
     [ordered]@{file=$_.Name; bytes=$_.Length; sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
 })
 $records | ConvertTo-Json -Depth 3 | Set-Content "$output/SHA256.json" -Encoding utf8

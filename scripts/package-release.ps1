@@ -15,6 +15,9 @@ param(
     [string]$MsysRoot = 'C:\tonalli-tools\msys64',
     # Package the binaries from the last successful build without compiling (no RAM-heavy step).
     [switch]$ReuseBuilt,
+    # Folder with the downloaded results of "Native test builds" run with its AI option on this commit (Windows ZIP
+    # and android-native). Only the APK is assembled and signed here, which needs far less memory.
+    [string]$NativeParts,
     # Optional on-device AI (llama.cpp, Qwen models download in the app). Same profile as the local test builds.
     [switch]$Ai,
     # Unsigned iPhone app downloaded from the "iOS spike" workflow, checked and listed with the others.
@@ -48,6 +51,12 @@ $env:RUSTFLAGS = "--remap-path-prefix=$repository=/tonalli --remap-path-prefix=$
 $env:CARGO_PROFILE_RELEASE_DEBUG = '0'
 $env:GOFLAGS = '-trimpath'
 
+if ($NativeParts) {
+    if (-not $Ai -or $ReuseBuilt) { throw '-NativeParts needs -Ai and cannot be combined with -ReuseBuilt.' }
+    foreach ($part in 'android-native/jniLibs/arm64-v8a/libtonalli_core.so', 'Tonalli-Windows-x64.zip') {
+        if (-not (Test-Path -LiteralPath (Join-Path $NativeParts $part) -PathType Leaf)) { throw "Missing from -NativeParts: $part" }
+    }
+}
 if ($Ipa -and -not (Test-Path -LiteralPath $Ipa -PathType Leaf)) { throw "IPA not found: $Ipa" }
 $output = Join-Path $repository "target/release-local$(if ($Ai) { '-ai' })"
 if (Test-Path $output) { Remove-Item -LiteralPath $output -Recurse -Force }
@@ -60,7 +69,11 @@ if (-not $ReuseBuilt) {
 }
 
 if (-not $SkipAndroid) {
-    if (-not $ReuseBuilt) {
+    if ($NativeParts) {
+        $generated = Join-Path $repository 'android/app/build/generated/ai-mesh'
+        if (Test-Path $generated) { Remove-Item -LiteralPath $generated -Recurse -Force }
+        Copy-Item (Join-Path $NativeParts 'android-native') $generated -Recurse
+    } elseif (-not $ReuseBuilt) {
         Require-Memory
         # Clang embeds source paths in bundled C (sqlcipher/openssl); map them like Rust's.
         $env:CFLAGS_aarch64_linux_android = "-ffile-prefix-map=$repository=/tonalli -ffile-prefix-map=$env:USERPROFILE=/toolchain"
@@ -68,6 +81,8 @@ if (-not $SkipAndroid) {
         else { & ./android/build-core.ps1 -Mesh -Jobs 2 }
         Require-Success 'Android native core'
         Remove-Item Env:CFLAGS_aarch64_linux_android, Env:CXXFLAGS_aarch64_linux_android -ErrorAction SilentlyContinue
+    }
+    if (-not $ReuseBuilt) {
         $aiProperty = "-PenableAi=$(if ($Ai) { 'true' } else { 'false' })"
         & ./android/gradle-local.ps1 --no-daemon --max-workers=2 assembleRelease $aiProperty -PenableMesh=true -PskipCoreBuild -PskipWebBuild
         Require-Success 'APK assembly'
@@ -78,7 +93,9 @@ if (-not $SkipAndroid) {
     Copy-Item android/app/build/outputs/apk/release/app-release.apk "$output/Tonalli-Android-arm64.apk"
 }
 
-if (-not $SkipWindows) {
+if ($NativeParts -and -not $SkipWindows) {
+    Copy-Item -LiteralPath (Join-Path $NativeParts 'Tonalli-Windows-x64.zip') $output
+} elseif (-not $SkipWindows) {
     if (-not $ReuseBuilt) {
         Require-Memory
         $trim = "/d1trimfile:$env:USERPROFILE /d1trimfile:$repository"
