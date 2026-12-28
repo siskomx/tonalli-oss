@@ -3,6 +3,8 @@
 A standalone offline knowledge and media app for Android and Windows, with a
 shared React interface and Rust core. Licensed GPL-3.0-or-later.
 
+Website: [English](https://siskomx.github.io/tonalli-oss/) and [español](https://siskomx.github.io/tonalli-oss/es/).
+
 ## Download and use
 
 Get the Android APK, Windows ZIP or iPhone IPA from the
