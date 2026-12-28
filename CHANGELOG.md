@@ -6,7 +6,7 @@ Notable changes for people who use Tonalli. Newest first.
 
 Nothing yet.
 
-## 0.1.0-preview.6 (not published yet)
+## 0.1.0-preview.6 (2026-12-27)
 
 ### Added
 - **Back up and restore** notes and files as one file (Files -> Back up notes and files). Notes stay
