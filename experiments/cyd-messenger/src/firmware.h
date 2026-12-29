@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Signed firmware files for updates over Wi-Fi. No Arduino code here: the signing tool and the tests use it on a PC.
-// File: "CYDFW1\0\0" | version u32 LE | image size u32 LE | EdDSA signature 64 | image.
+// File: the board's mark, 8 bytes | version u32 LE | image size u32 LE | EdDSA signature 64 | image.
 // The signature covers the first 16 bytes and the BLAKE2b hash of the image.
 #pragma once
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <string>
 #include "monocypher.h"
 
-#define CYD_VERSION "0.6.4"  // raise it for every update: boards refuse older ones
+#define CYD_VERSION "0.7.0"  // raise it for every update: boards refuse older ones
 
 namespace cyd {
 constexpr const char* kVersion = CYD_VERSION;
@@ -21,7 +21,18 @@ inline uint32_t versionCode(const char* s) {
 }
 constexpr uint32_t kTrial = 5 * 60 * 1000;  // for new firmware to get its page running, or be replaced by the old one
 constexpr size_t kFirmwareHead = 80;
-constexpr char kFirmwareMagic[8] = {'C', 'Y', 'D', 'F', 'W', '1', 0, 0};
+// Each kind of board has its own mark, so it refuses files made for the other. The signature covers the mark.
+constexpr char kMark40[8] = {'C', 'Y', 'D', 'F', 'W', '1', 0, 0}, kMarkC5[8] = {'C', 'Y', 'D', 'C', '5', '1', 0, 0};
+#ifdef CYD_C5
+constexpr const char* kFirmwareMagic = kMarkC5;
+#else
+constexpr const char* kFirmwareMagic = kMark40;
+#endif
+// For the signing tool: the mark for an ESP-IDF image, from the chip number in it, or null.
+inline const char* markFor(const std::string& image) {
+    if (image.size() < 1024 || uint8_t(image[0]) != 0xE9 || image[13]) return nullptr;
+    return image[12] == 0 ? kMark40 : image[12] == 23 ? kMarkC5 : nullptr;
+}
 // 0 if this is not the start of a firmware file. Only a hint: the signature is checked with the whole file.
 inline uint32_t firmwareVersion(const uint8_t head[12]) { return memcmp(head, kFirmwareMagic, 8) ? 0 : head[8] | head[9] << 8 | head[10] << 16 | uint32_t(head[11]) << 24; }
 inline std::string versionText(uint32_t code) { return std::to_string(code / 1000000) + "." + std::to_string(code / 1000 % 1000) + "." + std::to_string(code % 1000); }

@@ -375,6 +375,9 @@ void begin(RadioEvents e) {
     airQueue = xQueueCreate(8, sizeof(Air));
     store.begin("cyd", false);
     WiFi.persistent(false); WiFi.setAutoReconnect(false); WiFi.mode(WIFI_STA);
+#if CONFIG_IDF_TARGET_ESP32C5
+    WiFi.setBandMode(WIFI_BAND_MODE_2G_ONLY);  // the other boards have no 5 GHz, and one radio cannot listen to both
+#endif
     esp_wifi_set_channel(kChannel, WIFI_SECOND_CHAN_NONE);
     self = store.getUInt("id", 0);
     if (!self) {  // random, so the hardware address is not revealed; a wiped board becomes a new sender

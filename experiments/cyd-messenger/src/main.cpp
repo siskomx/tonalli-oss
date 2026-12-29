@@ -17,7 +17,7 @@ Display lcd;
 const Strings* S = &kEnglish;
 lv_obj_t *home, *list, *input, *keys, *quickRow, *status;
 lv_obj_t* pinBox = nullptr;
-uint8_t drawBuffer[320 * 12 * 2];
+uint8_t drawBuffer[board::kWide * 12 * 2];
 constexpr uint32_t kMaxShown = 20;  // Wi-Fi and Bluetooth leave little memory
 const lv_color_t kGreen = LV_COLOR_MAKE(0x42, 0x43, 0x20), kCream = LV_COLOR_MAKE(0xF6, 0xED, 0xDB), kInk = LV_COLOR_MAKE(0x18, 0x20, 0x35);
 
@@ -61,7 +61,7 @@ lv_obj_t* keyboard(lv_obj_t* parent) {
     lv_keyboard_set_map(k, LV_KEYBOARD_MODE_TEXT_UPPER, kUpper, kKeySizes);
     lv_keyboard_set_map(k, LV_KEYBOARD_MODE_SPECIAL, kDigits, kKeySizes);
     lv_keyboard_set_mode(k, LV_KEYBOARD_MODE_TEXT_LOWER);
-    lv_obj_set_size(k, lv_pct(100), 230); lv_obj_set_style_pad_all(k, 2, 0); lv_obj_set_style_pad_gap(k, 3, 0);
+    lv_obj_set_size(k, lv_pct(100), board::kKeyboard); lv_obj_set_style_pad_all(k, 2, 0); lv_obj_set_style_pad_gap(k, 3, 0);
     return k;
 }
 // The limit is in bytes because accented letters take two.
@@ -101,14 +101,21 @@ void typeScreen(const char* title, const std::string& value, size_t limit, bool 
     show(s);
 }
 
-// ---- Alerts: the screen, the red light and the speaker connector, until someone taps OK or 30 seconds pass
+// ---- Alerts: the screen, the red light and the speaker connector if there is one, until someone taps OK or 30 seconds pass
+#if !CONFIG_IDF_TARGET_ESP32C5
 constexpr int kSpeaker = 26, kSpeakerOff = 4, kRed = 22;  // the amplifier and the lights are on at low level
+#endif
 uint32_t alertUntil = 0; bool alertLoud = false;
+#if CONFIG_IDF_TARGET_ESP32C5
+void sound(bool loud) { if (loud == alertLoud) return; alertLoud = loud; rgbLedWrite(board::kColorLight, loud ? 60 : 0, 0, 0); }
+void beginAlerts() { rgbLedWrite(board::kColorLight, 0, 0, 0); }
+#else
 void sound(bool loud) { if (loud == alertLoud) return; alertLoud = loud; digitalWrite(kSpeakerOff, !loud); digitalWrite(kRed, !loud); ledcWriteTone(kSpeaker, loud ? 2300 : 0); }
 void beginAlerts() {
     for (int p : {kSpeakerOff, kRed, 16, 17}) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); }
     ledcAttach(kSpeaker, 2300, 8); ledcWriteTone(kSpeaker, 0);
 }
+#endif
 void alertTick() { if (!alertUntil) return; if (int32_t(millis() - alertUntil) >= 0) { alertUntil = 0; sound(false); } else sound(millis() / 350 % 2); }
 void alert(const std::string& who, const std::string& message) {
     alertUntil = (millis() + 30000) | 1;
@@ -139,7 +146,7 @@ void addMessage(int local, const std::string& from, const std::string& raw, bool
     lv_obj_set_size(b, lv_pct(86), LV_SIZE_CONTENT); lv_obj_set_flex_flow(b, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_all(b, 7, 0); lv_obj_set_style_pad_row(b, 2, 0); lv_obj_set_style_border_width(b, 0, 0);
     lv_obj_set_style_bg_color(b, mine ? lv_color_make(0xDD, 0xE4, 0xC0) : lv_color_white(), 0);
-    if (mine) lv_obj_set_style_margin_left(b, 38, 0);
+    if (mine) lv_obj_set_style_margin_left(b, board::kWide * 38 / 320, 0);
     lv_obj_t* who = lv_label_create(b); text(who, nameFor(from, mine)); lv_obj_set_style_text_opa(who, LV_OPA_60, 0);
     lv_obj_t* t = lv_label_create(b); lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP); lv_obj_set_width(t, lv_pct(100)); text(t, body);
     if (local) {
@@ -208,7 +215,7 @@ void buildHome() {  // also used to change language; keeps no messages, so it ru
     lv_obj_t* old = home;
     home = screen();
     lv_obj_t* top = lv_obj_create(home); lv_obj_remove_style_all(top); lv_obj_set_size(top, lv_pct(100), 40);
-    status = lv_label_create(top); lv_obj_align(status, LV_ALIGN_LEFT_MID, 4, 0); lv_obj_set_width(status, 240); lv_label_set_long_mode(status, LV_LABEL_LONG_DOT); lv_label_set_text(status, "");
+    status = lv_label_create(top); lv_obj_align(status, LV_ALIGN_LEFT_MID, 4, 0); lv_obj_set_width(status, board::kWide - 80); lv_label_set_long_mode(status, LV_LABEL_LONG_DOT); lv_label_set_text(status, "");
     lv_obj_align(button(top, LV_SYMBOL_SETTINGS, openSettings), LV_ALIGN_RIGHT_MID, 0, 0);
     list = lv_obj_create(home); lv_obj_set_width(list, lv_pct(100)); lv_obj_set_flex_grow(list, 1); lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0); lv_obj_set_style_border_width(list, 0, 0); lv_obj_set_style_pad_all(list, 0, 0);
@@ -223,6 +230,7 @@ void buildHome() {  // also used to change language; keeps no messages, so it ru
     lv_obj_add_event_cb(input, sendTyped, LV_EVENT_READY, nullptr);
     button(row, LV_SYMBOL_OK, sendTyped, nullptr, true);
     keys = keyboard(home); lv_keyboard_set_textarea(keys, input); lv_obj_add_flag(keys, LV_OBJ_FLAG_HIDDEN);
+    if (board::kSmall) for (uint32_t i = 0; i < lv_obj_get_child_count(quickRow); i++) lv_obj_set_style_pad_hor(lv_obj_get_child(quickRow, i), 5, 0);
     refreshStatus();
     if (old) lv_obj_delete(old);
 }
@@ -273,7 +281,7 @@ void openSettings(lv_event_t*) {
     button(s, (std::string(S->name) + ": " + radio::name()).c_str(), [](lv_event_t*) {
         typeScreen(S->name, radio::name(), cyd::kMaxName, false, [](const std::string& v) { radio::setName(v); return true; }); });
     lv_obj_t* w = button(s, wifiLabel().c_str(), openWifi);
-    lv_obj_t* wl = lv_obj_get_child(w, 0); lv_label_set_long_mode(wl, LV_LABEL_LONG_DOT); lv_obj_set_style_max_width(wl, 270, 0);
+    lv_obj_t* wl = lv_obj_get_child(w, 0); lv_label_set_long_mode(wl, LV_LABEL_LONG_DOT); lv_obj_set_style_max_width(wl, board::kWide - 50, 0);
     lv_timer_t* fresh = lv_timer_create([](lv_timer_t* t) { text(static_cast<lv_obj_t*>(lv_timer_get_user_data(t)), wifiLabel()); }, 1000, wl);
     lv_obj_add_event_cb(w, [](lv_event_t* e) { lv_timer_delete(static_cast<lv_timer_t*>(lv_event_get_user_data(e))); }, LV_EVENT_DELETE, fresh);
     if (!web::source().empty()) button(s, S->findUpdate, [](lv_event_t*) { later = findUpdate; });
@@ -306,11 +314,11 @@ void setup() {
     beginAlerts(); lcd.init(); lcd.setBrightness(180);
     radio::begin({addMessage, setTick, gotAnswer, showPin}); web::begin(showPin, showUpdate);
     S = radio::spanish() ? &kSpanish : &kEnglish;
-    uint16_t touch[8]; pinMode(0, INPUT_PULLUP);
+    uint16_t touch[8]; pinMode(board::kBoot, INPUT_PULLUP);
     if (radio::loadTouch(touch)) lcd.setTouchCalibrate(touch); else { touchsetup::run(lcd, touch); radio::saveTouch(touch); }
 
     lv_init(); lv_tick_set_cb([]() -> uint32_t { return millis(); });
-    lv_display_t* d = lv_display_create(320, 480);
+    lv_display_t* d = lv_display_create(board::kWide, board::kHigh);
     lv_display_set_buffers(d, drawBuffer, nullptr, sizeof drawBuffer, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(d, [](lv_display_t* disp, const lv_area_t* a, uint8_t* px) {
         lcd.pushImage(a->x1, a->y1, lv_area_get_width(a), lv_area_get_height(a), reinterpret_cast<lgfx::rgb565_t*>(px));
@@ -330,6 +338,6 @@ void loop() {
     static uint32_t next = 0, held = 0;
     if (int32_t(millis() - next) >= 0) { next = millis() + 1000; refreshStatus(); }
     // Hold the BOOT button for 3 seconds if touch is too far off to reach the setting.
-    if (digitalRead(0)) held = 0; else if (!held) held = millis() | 1; else if (millis() - held > 3000) { held = 0; calibrate(); }
+    if (digitalRead(board::kBoot)) held = 0; else if (!held) held = millis() | 1; else if (millis() - held > 3000) { held = 0; calibrate(); }
     lv_timer_handler(); delay(3);
 }

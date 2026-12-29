@@ -7,10 +7,11 @@
 #include "display.h"
 
 namespace touchsetup {
-constexpr int kInset = 45, kWide = 320, kHigh = 480, kGood = 12;  // pixels
+using namespace board;
+constexpr int kInset = 45, kGood = 12;  // pixels
 
 inline void line(Display& d, const char* text, int y, uint32_t color = TFT_BLACK, bool big = false) {
-    d.setFont(big ? &fonts::FreeSansBold12pt7b : &fonts::FreeSans9pt7b);
+    if (kSmall && !big) d.setFont(&fonts::Font2); else d.setFont(!big ? &fonts::FreeSans9pt7b : kSmall ? &fonts::FreeSansBold9pt7b : &fonts::FreeSansBold12pt7b);
     d.setTextDatum(textdatum_t::middle_center); d.setTextColor(color, TFT_WHITE); d.drawString(text, kWide / 2, y);
 }
 inline void target(Display& d, int x, int y, uint32_t color) {
@@ -37,38 +38,39 @@ inline void readPoint(Display& d, int px, int py, int32_t& rawX, int32_t& rawY) 
 
 // Returns true when accepted, false to start again.
 inline bool test(Display& d) {
-    const int points[5][2] = {{45, 130}, {275, 130}, {160, 230}, {45, 330}, {275, 330}};
+    constexpr int top = kSmall ? 82 : 130, bottom = kSmall ? 200 : 330, note = kSmall ? 258 : 400, buttons = kSmall ? 278 : 420, tall = kSmall ? 36 : 50, half = kWide / 2;
+    const int points[5][2] = {{45, top}, {kWide - 45, top}, {half, (top + bottom) / 2}, {45, bottom}, {kWide - 45, bottom}};
     d.fillScreen(TFT_WHITE);
-    line(d, "Test: touch each point", 22, TFT_BLACK, true);
-    line(d, "Prueba: toca cada punto", 48, TFT_BLACK, true);
+    line(d, "Test: touch each point", kSmall ? 14 : 22, TFT_BLACK, true);
+    line(d, "Prueba: toca cada punto", kSmall ? 34 : 48, TFT_BLACK, true);
     char s[48]; bool good[5] = {};
     auto draw = [&](int i) {
         target(d, points[i][0], points[i][1], good[i] ? TFT_DARKGREEN : TFT_BLUE);
         snprintf(s, sizeof s, "x %d  y %d", points[i][0], points[i][1]);
-        d.setFont(&fonts::Font2); d.setTextDatum(textdatum_t::middle_center); d.setTextColor(TFT_BLACK, TFT_WHITE); d.drawString(s, points[i][0], points[i][1] + 42);
+        d.setFont(&fonts::Font2); d.setTextDatum(textdatum_t::middle_center); d.setTextColor(TFT_BLACK, TFT_WHITE); d.drawString(s, points[i][0], points[i][1] + (kSmall ? 40 : 42));
     };
     for (int i = 0; i < 5; i++) draw(i);
-    d.fillRoundRect(10, 420, 145, 50, 8, TFT_LIGHTGREY); d.fillRoundRect(165, 420, 145, 50, 8, TFT_DARKGREEN);
-    d.setFont(&fonts::FreeSans9pt7b); d.setTextDatum(textdatum_t::middle_center);
-    d.setTextColor(TFT_BLACK); d.drawString("Again / Repetir", 82, 445);
-    d.setTextColor(TFT_WHITE); d.drawString("OK / Listo", 237, 445);
+    d.fillRoundRect(10, buttons, half - 15, tall, 8, TFT_LIGHTGREY); d.fillRoundRect(half + 5, buttons, half - 15, tall, 8, TFT_DARKGREEN);
+    if (kSmall) d.setFont(&fonts::Font2); else d.setFont(&fonts::FreeSans9pt7b); d.setTextDatum(textdatum_t::middle_center);
+    d.setTextColor(TFT_BLACK); d.drawString("Again / Repetir", half / 2 + 2, buttons + tall / 2);
+    d.setTextColor(TFT_WHITE); d.drawString("OK / Listo", half + half / 2 - 3, buttons + tall / 2);
     waitRelease(d);
     for (;; delay(15)) {
-        if (!digitalRead(0)) { while (!digitalRead(0)) delay(10); return false; }  // BOOT button, if touch is unusable
+        if (!digitalRead(kBoot)) { while (!digitalRead(kBoot)) delay(10); return false; }  // BOOT button, if touch is unusable
         uint16_t x, y; if (!d.getTouch(&x, &y)) continue;
         delay(40); if (!d.getTouch(&x, &y)) continue;  // the first contact is noisy
-        if (y >= 415) { waitRelease(d); return x >= 160; }
+        if (y >= buttons - 5) { waitRelease(d); return x >= half; }
         int best = 0; float off = 1e9f;
         for (int i = 0; i < 5; i++) { float e = hypotf(float(x) - points[i][0], float(y) - points[i][1]); if (e < off) { off = e; best = i; } }
         d.fillCircle(x, y, 3, TFT_RED);
         snprintf(s, sizeof s, "Touched x %d  y %d", int(x), int(y));
-        d.fillRect(0, 384, kWide, 32, TFT_WHITE); d.setFont(&fonts::Font2); d.setTextDatum(textdatum_t::middle_center);
+        d.fillRect(0, note - 8, kWide, 24, TFT_WHITE); d.setFont(&fonts::Font2); d.setTextDatum(textdatum_t::middle_center);
         if (off < 45) {
             good[best] = off <= kGood; draw(best); d.fillCircle(x, y, 3, TFT_RED);
             d.setTextColor(good[best] ? TFT_DARKGREEN : TFT_RED, TFT_WHITE); d.setFont(&fonts::Font2);
-            snprintf(s, sizeof s, "Touched x %d y %d - %d px off: %s", int(x), int(y), int(off + 0.5f), good[best] ? "GOOD / BIEN" : "FAR / LEJOS");
+            snprintf(s, sizeof s, kSmall ? "x %d y %d, %d px: %s" : "Touched x %d y %d - %d px off: %s", int(x), int(y), int(off + 0.5f), good[best] ? "GOOD / BIEN" : "FAR / LEJOS");
         } else d.setTextColor(TFT_BLACK, TFT_WHITE);
-        d.drawString(s, kWide / 2, 400);
+        d.drawString(s, half, note);
         waitRelease(d);
     }
 }
@@ -76,18 +78,19 @@ inline bool test(Display& d) {
 // Fills `out` in the library's order: raw touch at top-left, bottom-left, top-right, bottom-right.
 inline void run(Display& d, uint16_t out[8]) {
     const int spots[4][2] = {{kInset, kInset}, {kInset, kHigh - 1 - kInset}, {kWide - 1 - kInset, kInset}, {kWide - 1 - kInset, kHigh - 1 - kInset}};
-    pinMode(0, INPUT_PULLUP); d.setRotation(0);
+    pinMode(kBoot, INPUT_PULLUP); d.setRotation(0);
+    auto row = [](int big, int small) { return kSmall ? small : big; };
     do {
         int32_t raw[4][2];
         for (int i = 0; i < 4; i++) {
             d.fillScreen(TFT_WHITE);
             char s[24]; snprintf(s, sizeof s, "%d / 4", i + 1);
-            line(d, s, 160, TFT_RED, true);
-            line(d, "Press and hold the red dot", 200, TFT_BLACK, true); line(d, "until the ring turns green", 226);
-            line(d, "Manten presionado el", 272, TFT_BLACK, true); line(d, "punto rojo", 298, TFT_BLACK, true); line(d, "hasta que el aro sea verde", 324);
+            line(d, s, row(160, 94), TFT_RED, true);
+            line(d, "Press and hold the red dot", row(200, 116), TFT_BLACK, true); line(d, "until the ring turns green", row(226, 134));
+            line(d, "Manten presionado el", row(272, 158), TFT_BLACK, true); line(d, "punto rojo", row(298, 176), TFT_BLACK, true); line(d, "hasta que el aro sea verde", row(324, 194));
             target(d, spots[i][0], spots[i][1], TFT_RED);
             waitRelease(d); readPoint(d, spots[i][0], spots[i][1], raw[i][0], raw[i][1]);
-            target(d, spots[i][0], spots[i][1], TFT_DARKGREEN); line(d, "OK! Lift / Suelta", 370, TFT_DARKGREEN, true);
+            target(d, spots[i][0], spots[i][1], TFT_DARKGREEN); line(d, "OK! Lift / Suelta", row(370, 224), TFT_DARKGREEN, true);
             waitRelease(d);
         }
         // The targets are inside the edges, where fingers reach; extend the readings to the true corners.

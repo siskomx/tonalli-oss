@@ -1,5 +1,5 @@
-# Builds the firmware and signs it for an update over Wi-Fi. Uses g++ and pio from PATH, or -Compiler and -Pio.
-# -Package also writes a ZIP for other people to install: both files, instructions and licenses.
+# Builds the firmware for each kind of board and signs it for an update over Wi-Fi. Uses g++ and pio from PATH, or -Compiler and -Pio.
+# -Package also writes a ZIP for other people to install on the 4 inch board: both files, instructions and licenses.
 # The first run makes your secret update key outside this repository. Keep a copy of it; never share or commit it.
 param([string]$Compiler = 'g++', [string]$Pio = 'pio', [string]$Key = (Join-Path $HOME '.cyd-messenger/update.key'), [string]$Package)
 $ErrorActionPreference = 'Stop'
@@ -15,14 +15,16 @@ $before = if (Test-Path $header) { Get-Content -Raw $header } else { '' }
 & "$out/sign.exe" key $Key "$out/update_key.h"
 if ($LASTEXITCODE) { throw 'no update key' }
 if ($before -ne (Get-Content -Raw "$out/update_key.h")) { Copy-Item -Force "$out/update_key.h" $header }
-& $Pio run -d $root -e cyd40
+& $Pio run -d $root
 if ($LASTEXITCODE) { throw 'the firmware failed to build' }
 $version = [regex]::Match((Get-Content -Raw "$root/src/firmware.h"), 'CYD_VERSION "([0-9.]+)"').Groups[1].Value
-$signed = Join-Path $root ".pio/cyd-$version.cydfw"
-& "$out/sign.exe" file $Key "$root/.pio/build/cyd40/firmware.bin" $signed
-if ($LASTEXITCODE) { throw 'signing failed' }
-Copy-Item -Force $signed (Join-Path $root '.pio/cyd-latest.cydfw')  # the same name every time, for a server
-Write-Host "Signed update: $signed"
+foreach ($board in 'cydc5', 'cyd40') {
+    $signed = Join-Path $root ".pio/$($board.Replace('cyd40', 'cyd'))-$version.cydfw"
+    & "$out/sign.exe" file $Key "$root/.pio/build/$board/firmware.bin" $signed
+    if ($LASTEXITCODE) { throw 'signing failed' }
+    Copy-Item -Force $signed $signed.Replace("-$version.", '-latest.')  # the same name every time, for a server
+    Write-Host "Signed update for ${board}: $signed"
+}
 if ($Package) {
     $numbers = { param($file) [regex]::Match((Get-Content -Raw $file), '\{([0-9, ]+)\}').Groups[1].Value }
     if ((& $numbers $header) -ne (& $numbers "$root/include/release_key.h")) { throw 'This key is not the one in include/release_key.h: boards with released firmware would refuse the update.' }

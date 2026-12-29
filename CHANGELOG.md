@@ -4,7 +4,9 @@ Notable changes for people who use Tonalli. Newest first.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **ESP32 messenger on a second board**: the 2.8-inch NM-CYD-C5 (ESP32-C5), when you build it yourself. Each kind of
+  board refuses update files made for the other.
 
 ## 0.1.0-preview.7 (2026-12-28)
 

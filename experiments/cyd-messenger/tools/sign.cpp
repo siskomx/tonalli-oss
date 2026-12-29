@@ -55,8 +55,8 @@ int main(int argc, char** argv) {
         return save(argv[3], h + "};\n") ? 0 : fail("The public key could not be written.");
     }
     std::string image = load(argv[3]);
-    if (image.size() < 1024 || uint8_t(image[0]) != 0xE9) return fail("That is not a firmware image.");
-    uint8_t head[cyd::kFirmwareHead]; memcpy(head, cyd::kFirmwareMagic, 8);
+    const char* mark = cyd::markFor(image); if (!mark) return fail("That is not a firmware image for these boards.");
+    uint8_t head[cyd::kFirmwareHead]; memcpy(head, mark, 8);
     uint32_t numbers[2] = {cyd::versionCode(cyd::kVersion), uint32_t(image.size())};
     for (int i = 0; i < 8; i++) head[8 + i] = uint8_t(numbers[i / 4] >> (i % 4 * 8));
     crypto_blake2b_ctx hash; crypto_blake2b_init(&hash, 64); crypto_blake2b_update(&hash, reinterpret_cast<const uint8_t*>(image.data()), image.size());

@@ -40,7 +40,7 @@ and the Index team. The app lists 623 items, each signed with its exact size and
 
 ## ESP32 messengers (experimental)
 
-A 4-inch ESP32 "Cheap Yellow Display" board can be a pocket messenger that works with or without a phone.
+An ESP32 "Cheap Yellow Display" board can be a pocket messenger that works with or without a phone.
 [Instructions and source](experiments/cyd-messenger/README.md).
 
 - **Between boards:** encrypted text without a router, internet or phone. Each message shows who received it.
@@ -50,9 +50,13 @@ A 4-inch ESP32 "Cheap Yellow Display" board can be a pocket messenger that works
 - **Page for browsers:** read and write from any device on the same Wi-Fi, after a PIN shown on the board.
 - **Updates over Wi-Fi:** only files signed by the project are accepted, and a failed update goes back by itself.
 
-**Board:** only the LCDWIKI E32R40T (ESP32-32E, ST7796 screen). **Firmware:** releases after preview 5 include
-`Tonalli-ESP32-CYD-E32R40T.zip`, with the first install, the update and instructions. Linking needs a Tonalli version
-after preview 5. The link was tried with one board and an Android phone; messages between two boards have not been tried
+**Boards:**
+- **LCDWIKI E32R40T** (4 inch, ESP32-32E): releases after preview 5 include `Tonalli-ESP32-CYD-E32R40T.zip`, with the
+  first install, the update and instructions.
+- **RockBase NM-CYD-C5** (2.8 inch, ESP32-C5): new, and only if you [build it yourself](experiments/cyd-messenger/README.md#build).
+  The firmware starts on a real board, but its touch, radio links and messages have not been tried yet.
+
+Do not install one board's firmware on the other. Linking needs a Tonalli version after preview 5. The link was tried with one 4-inch board and an Android phone; messages between two boards have not been tried
 on real hardware yet. Do not rely on it in an emergency.
 
 Read the [privacy policy](PRIVACY.md) ([español](PRIVACIDAD.md)), the [changes](CHANGELOG.md) and

@@ -164,6 +164,9 @@ int main() {
       CHECK(run(file, other, "0.4.0", 1436) == R::Forged);
       for (size_t at : {size_t(9), size_t(16), size_t(79), size_t(80), file.size() - 1}) { std::string bad = file; bad[at] ^= 1; CHECK(run(bad, open, "0.4.0", 1436) != R::Ready); }
       CHECK(run(file.substr(0, file.size() - 1), open, "0.4.0", 1436) == R::More && run(file + "x", open, "0.4.0", 1436) == R::NotFirmware && run(image, open, "0.4.0", 1436) == R::NotFirmware);
+      { std::string c5 = file; memcpy(&c5[0], kMarkC5, 8); CHECK(run(c5, open, "0.4.0", 1436) == R::NotFirmware && written.empty() && !firmwareVersion(reinterpret_cast<const uint8_t*>(c5.data())));
+        std::string esp(2000, 0); esp[0] = char(0xE9); CHECK(markFor(esp) == kMark40); esp[12] = 23; CHECK(markFor(esp) == kMarkC5);
+        esp[12] = 9; CHECK(!markFor(esp)); esp[12] = 0; esp[13] = 1; CHECK(!markFor(esp) && !markFor(std::string(2000, 0)) && !markFor("x")); }
       CHECK(versionCode("0.4.1") < versionCode("0.5.0") && versionCode("0.10.0") > versionCode("0.9.9") && versionCode("1.0.0") > versionCode("0.99.99")); }
     puts("protocol: all checks passed");
 }

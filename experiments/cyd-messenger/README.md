@@ -1,15 +1,20 @@
 # CYD messenger (experiment)
 
-Turns 4-inch "Cheap Yellow Display" boards into pocket text messengers. Boards talk directly to each other
+Turns "Cheap Yellow Display" boards into pocket text messengers. Boards talk directly to each other
 with ESP-NOW: no router, internet or phone needed. A board can also link to Tonalli Chat over
 Bluetooth, home Wi-Fi or USB (Windows); Tonalli picks the one that works. The board speaks the small part of
 Meshtastic's client protocol that Tonalli uses. This is not Meshtastic firmware and cannot reach LoRa radios.
 
-**Board:** LCDWIKI E32R40T ("ESP32-32E", ST7796 320x480 screen, XPT2046 touch, 4 MB flash). Other boards need
-different pins in `src/display.h`.
+**Boards:**
+- LCDWIKI E32R40T ("ESP32-32E", 4 inch, ST7796 320x480 screen, XPT2046 touch, 4 MB flash): build `cyd40`.
+- RockBase NM-CYD-C5 (ESP32-C5, 2.8 inch, ST7789 240x320 screen, XPT2046 touch, 16 MB flash): build `cydc5`. New and
+  not in the releases yet: it starts on a real board, but touch, radio links and messages have not been tried. It uses
+  only 2.4 GHz, so that it can talk to the other boards. It has no speaker connector; alerts blink its color light.
+
+Other boards need different pins in `src/board.h`.
 
 ## Install
-Download `Tonalli-ESP32-CYD-E32R40T.zip` from a [release](https://github.com/siskomx/tonalli-oss/releases) after preview 5 and
+For the 4-inch board, download `Tonalli-ESP32-CYD-E32R40T.zip` from a [release](https://github.com/siskomx/tonalli-oss/releases) after preview 5 and
 follow the `README.txt` inside. To build it yourself, see [Build](#build).
 
 ## Use
@@ -71,7 +76,7 @@ Needs [PlatformIO](https://platformio.org/). From this folder:
 ```powershell
 ./test/run.ps1                 # protocol checks on the PC; needs g++
 pio run                        # build
-pio run -t upload --upload-port COM5
+pio run -e cyd40 -t upload --upload-port COM5   # or -e cydc5
 ```
 
 To test Wi-Fi with a single board, this program acts as a second one from a Windows PC on the same network. It asks for
@@ -92,13 +97,16 @@ Install the first build by cable, because the board must learn your key and get 
 board's group, Wi-Fi and other settings stay:
 
 ```powershell
-pio run -t upload --upload-port COM5
+pio run -e cyd40 -t upload --upload-port COM5   # or -e cydc5
 ```
 
 From then on, raise `CYD_VERSION` in `src/firmware.h`, run `./update.ps1`, log in to the board's page for browsers and choose
 the file under **Update file**.
 
-**From a server:** `update.ps1` also writes `.pio/cyd-latest.cydfw`. Put that file on any web server that offers plain
+**Each kind of board has its own file:** `cyd-<version>.cydfw` for the 4-inch board and `cydc5-<version>.cydfw` for the C5.
+A board refuses the other kind's file.
+
+**From a server:** `update.ps1` also writes `.pio/cyd-latest.cydfw` and `.pio/cydc5-latest.cydfw`. Put the board's file on any web server that offers plain
 `http://`, and save its address once on the board's page. Then use Settings > Check for updates on the board; it shows the
 version and asks before installing. Nothing is checked or installed by itself. `https://` does not fit on this board. The
 server and the network do not have to be trusted with the file, because of the signature, but they can hide a new version.
@@ -116,7 +124,7 @@ and licenses. It refuses any key other than the project's.
 Before the first upload, save what is on the board so it can be put back:
 
 ```powershell
-esptool --port COM5 read-flash 0 0x400000 C:\somewhere\cyd-original.bin
+esptool --port COM5 read-flash 0 0x400000 C:\somewhere\cyd-original.bin   # 0x1000000 for the C5
 esptool --port COM5 write-flash 0 C:\somewhere\cyd-original.bin
 ```
 
